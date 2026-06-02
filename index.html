@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jamaica Basketball OS</title>
+<style>
+:root{
+  --green:#009b3a; --green-d:#0a7a35;
+  --gold:#ffd200;
+  --ink:#18211c; --muted:#5c685f; --line:#e3eae5;
+  --green-50:#eef8f1; --green-100:#d7eede; --green-200:#a9dcbb;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#fff;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+.topbar{height:5px;display:flex}
+.topbar i{flex:1}
+.topbar i:nth-child(1){background:var(--green)}
+.topbar i:nth-child(2){background:var(--gold);flex:.5}
+.topbar i:nth-child(3){background:#141414}
+
+.wrap{max-width:880px;margin:0 auto;padding:0 28px;width:100%}
+
+.top{padding:72px 0 0}
+.brandrow{display:flex;align-items:center;gap:13px;margin-bottom:22px}
+.flag{width:38px;height:26px;flex:0 0 auto;filter:drop-shadow(0 2px 4px rgba(0,0,0,.12))}
+h1{margin:0;font-size:30px;font-weight:600;letter-spacing:-.01em;color:var(--ink);line-height:1.15}
+
+main{padding:18px 0 72px}
+.cards{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line)}
+
+.tile{display:flex;align-items:center;gap:22px;background:#fff;border:0;border-bottom:1px solid var(--line);
+  padding:28px 4px;text-decoration:none;color:inherit;cursor:pointer;transition:padding-left .2s ease,background .2s ease}
+.tile:hover{background:#f7faf8;padding-left:14px}
+.tnum{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;width:24px;flex:0 0 auto;letter-spacing:.05em}
+.ico{width:42px;height:42px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+  background:var(--green-50);border:1px solid var(--green-100);flex:0 0 auto}
+.ico svg{width:21px;height:21px;stroke:var(--green);stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.tbody{flex:1;min-width:0}
+.tile h2{margin:0 0 3px;font-size:17px;font-weight:600;color:var(--ink)}
+.tile p{margin:0;font-size:13px;color:var(--muted);line-height:1.45}
+.arrow{flex:0 0 auto;color:var(--green)}
+.arrow svg{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+.tile:hover .arrow svg{transform:translateX(4px)}
+
+.livebadge{flex:0 0 auto;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--green);
+  border:1px solid var(--green-200);border-radius:20px;padding:4px 10px 4px 9px;background:var(--green-50);
+  display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.livebadge .d{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(0,155,58,.16);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+@media(max-width:560px){
+  .top{padding:58px 0 0}
+  h1{font-size:25px}
+  .tile{gap:14px;padding:22px 4px}
+  .tnum{display:none}
+}
+</style>
+</head>
+<body>
+<div class="topbar"><i></i><i></i><i></i></div>
+
+<div class="wrap">
+  <div class="top">
+    <div class="brandrow">
+      <svg class="flag" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+        <clipPath id="fr"><rect width="36" height="24" rx="3"/></clipPath>
+        <g clip-path="url(#fr)">
+          <rect width="36" height="24" fill="#1a1a1a"/>
+          <polygon points="0,0 36,0 18,12" fill="#009b3a"/>
+          <polygon points="0,24 36,24 18,12" fill="#009b3a"/>
+          <line x1="0" y1="0" x2="36" y2="24" stroke="#ffd200" stroke-width="4.2"/>
+          <line x1="36" y1="0" x2="0" y2="24" stroke="#ffd200" stroke-width="4.2"/>
+        </g>
+      </svg>
+      <h1>Jamaica Basketball OS</h1>
+    </div>
+  </div>
+
+  <main>
+    <div class="cards">
+
+      <a class="tile" href="fundraising.html">
+        <div class="tnum">01</div>
+        <div class="ico">
+          <svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        </div>
+        <div class="tbody">
+          <h2>Fundraising</h2>
+          <p>Partner &amp; sponsor console — track the donor pipeline, grants, pledge tiers, and outreach behind national-team funding.</p>
+        </div>
+        <span class="livebadge"><span class="d"></span>Live</span>
+        <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+
+      <a class="tile" href="scouting.html">
+        <div class="tnum">02</div>
+        <div class="ico">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        </div>
+        <div class="tbody">
+          <h2>Scouting</h2>
+          <p>Diaspora Eligibility Finder — triage prospects by likelihood of Jamaican citizenship and flag the FIBA age-16 window to lock them in.</p>
+        </div>
+        <span class="livebadge"><span class="d"></span>Live</span>
+        <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+
+      <a class="tile" href="player-development.html">
+        <div class="tnum">03</div>
+        <div class="ico">
+          <svg viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+        </div>
+        <div class="tbody">
+          <h2>Player Development</h2>
+          <p>Combine measurables, game tracking, and AI-projected pathways for athletes inside the high-performance pipeline.</p>
+        </div>
+        <span class="livebadge"><span class="d"></span>Live</span>
+        <span class="arrow"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JABA Diaspora Eligibility Finder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-900:#042c17; --green-800:#064a26; --green-700:#076a33;
+    --green-600:#009b3a; --green-500:#1bb255; --green-200:#a8e0bd;
+    --green-100:#d6f1e0; --green-50:#eef9f2;
+    --gold-700:#b07d00; --gold-600:#d99a00; --gold-500:#ffb81c;
+    --gold-400:#ffd200; --gold-100:#fff1c2; --gold-50:#fffaeb;
+    --ink-900:#0f1413; --ink-800:#1a2120; --ink-700:#2b3433;
+    --ink-600:#3f4947; --ink-500:#5c6664; --ink-400:#8a9491;
+    --ink-300:#b6bfbc; --ink-200:#dbe2df; --ink-100:#eef2f0; --ink-50:#f7faf8;
+    --paper:#fcfdfc;
+    --red:#c0392b; --red-bg:#fbeae8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: "Hanken Grotesk", sans-serif;
+    color: var(--ink-900); background: var(--paper);
+    -webkit-font-smoothing: antialiased; line-height: 1.5;
+  }
+  .topbar { height: 5px; display: flex; }
+  .topbar i { flex: 1; }
+  .topbar i:nth-child(1){ background: var(--green-600); }
+  .topbar i:nth-child(2){ background: var(--gold-400); flex: .5; }
+  .topbar i:nth-child(3){ background: var(--ink-900); }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 30px 24px 56px; }
+
+  header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px;
+    padding-bottom: 22px; border-bottom: 1px solid var(--ink-200); margin-bottom: 22px; }
+  .brand { display: flex; gap: 14px; align-items: flex-start; }
+  .flag { width: 44px; height: 30px; flex-shrink: 0; filter: drop-shadow(0 2px 4px rgba(0,0,0,.12)); margin-top: 2px; }
+  .eyebrow { font-size: 11px; color: var(--green-600); text-transform: uppercase; letter-spacing: 1.6px; font-weight: 700; margin-bottom: 5px; }
+  h1 { font-family: "Bricolage Grotesque", sans-serif; font-size: 30px; font-weight: 700; margin: 0 0 5px; letter-spacing: -0.02em; line-height: 1.05; }
+  .sub { font-size: 13.5px; color: var(--ink-500); max-width: 640px; }
+  .modeltag { font-size: 11px; color: var(--ink-400); margin-top: 8px; font-family: "JetBrains Mono", monospace; }
+  .badge-live { display:inline-flex; align-items:center; gap:6px; background: var(--green-50); border:1px solid var(--green-200);
+    color: var(--green-700); font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
+  .badge-live .dot { width:7px; height:7px; border-radius:50%; background: var(--green-500); box-shadow: 0 0 0 3px rgba(27,178,85,.18); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.45} }
+
+  nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 24px; border-bottom: 1px solid var(--ink-200); }
+  nav.tabs button { padding: 11px 17px; font-size: 13px; font-family: inherit; background: transparent; border: none; cursor: pointer;
+    color: var(--ink-500); font-weight: 600; border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s; }
+  nav.tabs button:hover { color: var(--ink-800); }
+  nav.tabs button.active { color: var(--green-700); border-bottom-color: var(--gold-400); }
+  .panel { display: none; } .panel.active { display: block; animation: fade .25s ease; }
+  @keyframes fade { from{opacity:0; transform: translateY(4px)} to{opacity:1; transform:none} }
+
+  /* stat cards */
+  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 22px; }
+  .stat { background: var(--ink-50); border-radius: 10px; padding: 15px 17px; border: 1px solid var(--ink-100); }
+  .stat-label { font-size: 11px; color: var(--ink-600); text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700; margin-bottom: 5px; }
+  .stat-val { font-family: "Bricolage Grotesque", sans-serif; font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  .stat-sub { font-size: 11px; color: var(--ink-500); margin-top: 5px; }
+  .stat.accent { background: var(--green-50); border-color: var(--green-200); }
+  .stat.accent .stat-label { color: var(--green-700); }
+  .stat.accent .stat-val { color: var(--green-700); }
+  .stat.gold { background: var(--gold-50); border-color: var(--gold-100); }
+  .stat.gold .stat-label { color: var(--gold-700); }
+
+  /* filter chips */
+  .filter-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 11px 14px; background: var(--ink-50); border: 1px solid var(--ink-100); border-radius: 8px; margin-bottom: 14px; }
+  .filter-bar .label { font-size: 11.5px; color: var(--ink-600); font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; font-size: 12px; font-family: inherit; border-radius: 999px; border: 1px solid var(--ink-200); background: white; color: var(--ink-600); cursor: pointer; transition: all .12s; font-weight: 600; }
+  .chip:hover { border-color: var(--green-500); }
+  .chip.active { background: var(--green-700); color: white; border-color: var(--green-700); }
+  .search-input { margin-left: auto; padding: 7px 12px; font-size: 12px; font-family: inherit; border: 1px solid var(--ink-200); border-radius: 7px; min-width: 190px; color: var(--ink-700); background: white; }
+  .search-input:focus { outline: none; border-color: var(--green-600); box-shadow: 0 0 0 3px var(--green-50); }
+
+  /* table */
+  .table-wrap { background: white; border-radius: 10px; border: 1px solid var(--ink-200); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr { background: var(--ink-50); font-size: 10.5px; color: var(--ink-600); text-transform: uppercase; letter-spacing: 0.6px; font-weight: 700; }
+  thead th { padding: 11px 14px; text-align: left; cursor: pointer; user-select: none; white-space: nowrap; }
+  thead th:hover { color: var(--green-700); }
+  thead th.asc::after { content:' ↑'; color: var(--green-700); }
+  thead th.desc::after { content:' ↓'; color: var(--green-700); }
+  tbody tr { border-top: 1px solid var(--ink-100); cursor: pointer; transition: background .12s; }
+  tbody tr:hover { background: var(--green-50); }
+  tbody td { padding: 11px 14px; vertical-align: middle; }
+  td.num { font-weight: 600; font-variant-numeric: tabular-nums; font-family: "JetBrains Mono", monospace; font-size: 12px; }
+  .who { display: flex; gap: 11px; align-items: center; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--ink-700); color: white; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; font-family: "Bricolage Grotesque", sans-serif; }
+  .avatar.strong { background: var(--green-600); }
+  .avatar.gold { background: var(--gold-500); color: var(--ink-900); }
+  .who .nm { font-weight: 700; color: var(--ink-900); }
+  .who .mt { font-size: 11px; color: var(--ink-500); }
+  .likebar { display:flex; align-items:center; gap:8px; }
+  .likebar .track { width: 54px; height: 6px; background: var(--ink-100); border-radius: 3px; overflow: hidden; }
+  .likebar .track > i { display:block; height:100%; border-radius:3px; }
+  .likebar .v { font-family: "JetBrains Mono", monospace; font-weight: 600; font-size: 12px; min-width: 26px; }
+
+  /* tier + flag pills */
+  .tier { display:inline-block; font-size:10px; font-weight:700; padding:3px 9px; border-radius:999px; text-transform:uppercase; letter-spacing:.5px; white-space:nowrap; }
+  .tier.strong { background: var(--green-600); color:white; }
+  .tier.possible { background: var(--gold-100); color: var(--gold-700); border:1px solid var(--gold-500); }
+  .tier.longshot { background: var(--ink-100); color: var(--ink-700); }
+  .tier.none { background: var(--ink-50); color: var(--ink-400); border:1px solid var(--ink-200); }
+  .flagpill { display:inline-block; font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:6px; white-space:nowrap; }
+  .flagpill.homegrown { background: var(--green-50); color: var(--green-700); border:1px solid var(--green-200); }
+  .flagpill.window { background: var(--gold-50); color: var(--gold-700); border:1px solid var(--gold-500); }
+  .flagpill.naturalized { background: var(--ink-50); color: var(--ink-600); border:1px solid var(--ink-200); }
+  .flagpill.unknown { background: white; color: var(--ink-400); border:1px dashed var(--ink-300); }
+
+  .note { font-size: 13px; color: var(--ink-600); line-height: 1.7; border-left: 3px solid var(--gold-400); background: var(--ink-50); padding: 12px 16px; border-radius: 0 7px 7px 0; margin-top: 18px; }
+  .note strong { color: var(--ink-900); }
+
+  /* assessment form */
+  .assess-grid { display:grid; grid-template-columns: 1fr 1fr; gap: 16px 20px; }
+  .form-section { background: white; border: 1px solid var(--ink-200); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .form-section h3 { font-family:"Bricolage Grotesque",sans-serif; font-size: 13px; font-weight: 700; color: var(--green-700); text-transform: uppercase; letter-spacing: .7px; margin: 0 0 14px; padding-bottom: 9px; border-bottom: 1px solid var(--ink-100); display:flex; align-items:center; gap:8px; }
+  .form-section h3 .n { width:18px; height:18px; border-radius:50%; background:var(--green-600); color:white; font-size:10px; display:inline-flex; align-items:center; justify-content:center; font-family:"JetBrains Mono",monospace; }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 11px; color: var(--ink-600); font-weight: 700; text-transform: uppercase; letter-spacing: .4px; }
+  .field label .hint { text-transform:none; letter-spacing:0; color: var(--ink-400); font-weight:500; }
+  .field input, .field select, .field textarea { padding: 8px 11px; font-size: 13px; font-family: inherit; border: 1px solid var(--ink-200); border-radius: 7px; background: white; color: var(--ink-900); width: 100%; }
+  .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--green-600); box-shadow: 0 0 0 3px var(--green-50); }
+  .field textarea { resize: vertical; min-height: 78px; line-height:1.6; }
+  .form-actions { display: flex; gap: 10px; justify-content: space-between; align-items:center; margin-top: 4px; }
+  .form-actions .left { font-size: 12px; color: var(--ink-400); }
+  .btn-primary { padding: 10px 22px; font-size: 13.5px; font-weight: 700; font-family: inherit; border-radius: 8px; border: none; background: var(--green-600); color: white; cursor: pointer; transition: all .12s; display:inline-flex; align-items:center; gap:8px; }
+  .btn-primary:hover { background: var(--green-700); }
+  .btn-primary:disabled { background: var(--ink-300); cursor: not-allowed; }
+  .btn-ghost { padding: 9px 16px; font-size: 12.5px; font-weight: 600; font-family: inherit; border-radius: 8px; border: 1px solid var(--ink-200); background: white; color: var(--ink-600); cursor: pointer; transition: all .12s; }
+  .btn-ghost:hover { border-color: var(--green-600); color: var(--green-700); }
+  .spinner { width:14px; height:14px; border:2px solid rgba(255,255,255,.4); border-top-color:white; border-radius:50%; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* result + drawer assessment card */
+  .ai-card { background: linear-gradient(150deg, var(--green-700) 0%, var(--green-900) 100%); border-radius: 12px; padding: 20px 22px; color: white; position:relative; overflow:hidden; }
+  .ai-card::after { content:''; position:absolute; right:-30px; top:-30px; width:160px; height:160px; background: radial-gradient(circle, rgba(255,210,0,.18), transparent 70%); }
+  .ai-card .lbl { font-size: 10.5px; color: var(--gold-400); text-transform: uppercase; letter-spacing: .8px; font-weight: 700; margin-bottom: 10px; }
+  .ai-card .score-row { display:flex; align-items:baseline; gap:14px; margin-bottom: 14px; position:relative; z-index:1; }
+  .ai-card .score { font-family:"Bricolage Grotesque",sans-serif; font-size: 52px; font-weight: 800; line-height: 1; letter-spacing:-.03em; }
+  .ai-card .score-out { font-size: 17px; color: rgba(255,255,255,.5); font-weight: 600; }
+  .ai-card .conf { margin-left:auto; padding: 5px 12px; background: rgba(255,255,255,.14); border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .ai-card .meter { height: 8px; background: rgba(255,255,255,.16); border-radius: 4px; overflow: hidden; margin-bottom: 14px; position:relative; z-index:1; }
+  .ai-card .meter > i { display:block; height:100%; background: linear-gradient(90deg, var(--gold-500), var(--gold-400)); border-radius:4px; }
+  .ai-card .tags { display:flex; gap:8px; flex-wrap:wrap; position:relative; z-index:1; }
+  .ai-card .tags .t { font-size:11px; font-weight:600; padding:4px 10px; border-radius:6px; background: rgba(255,255,255,.12); }
+  .ai-card .tags .t b { color: var(--gold-400); font-weight:700; }
+  .ai-card .summary { font-size:13px; line-height:1.65; color: rgba(255,255,255,.9); margin-top:14px; position:relative; z-index:1; }
+
+  .dsec { margin-bottom: 22px; }
+  .dsec h4 { font-family:"Bricolage Grotesque",sans-serif; font-size: 11px; color: var(--green-700); text-transform: uppercase; letter-spacing: .7px; font-weight: 700; margin: 0 0 12px; padding-bottom: 7px; border-bottom: 1px solid var(--ink-100); }
+
+  /* evidence rows */
+  .ev { padding: 11px 0; border-top: 1px solid var(--ink-100); }
+  .ev:first-child { border-top:none; }
+  .ev .head { display:flex; align-items:center; gap:10px; margin-bottom: 4px; }
+  .ev .sig { font-size: 13px; font-weight: 700; color: var(--ink-900); }
+  .ev .strength { font-size: 9.5px; font-weight:700; padding:2px 7px; border-radius:4px; text-transform:uppercase; letter-spacing:.4px; margin-left:auto; }
+  .ev .strength.strong { background: var(--green-100); color: var(--green-700); }
+  .ev .strength.medium { background: var(--gold-100); color: var(--gold-700); }
+  .ev .strength.weak { background: var(--ink-100); color: var(--ink-500); }
+  .ev .dirdot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+  .ev .dirdot.supports { background: var(--green-500); }
+  .ev .dirdot.neutral { background: var(--ink-300); }
+  .ev .dirdot.against { background: var(--red); }
+  .ev .nt { font-size: 12.5px; color: var(--ink-600); line-height: 1.55; padding-left: 18px; }
+
+  /* fiba timeline */
+  .timeline { background: var(--ink-50); border:1px solid var(--ink-100); border-radius:9px; padding: 16px 18px; }
+  .tl-track { position:relative; height: 4px; background: var(--ink-200); border-radius:2px; margin: 26px 8px 30px; }
+  .tl-fill { position:absolute; left:0; top:0; height:100%; border-radius:2px; background: var(--green-500); }
+  .tl-node { position:absolute; top:50%; transform:translate(-50%,-50%); width:13px; height:13px; border-radius:50%; background:white; border:3px solid var(--ink-300); }
+  .tl-node.deadline { border-color: var(--gold-500); width:15px; height:15px; }
+  .tl-node.now { border-color: var(--green-600); background: var(--green-600); }
+  .tl-lab { position:absolute; transform:translateX(-50%); font-size:10px; font-weight:600; white-space:nowrap; }
+  .tl-lab.top { top:-22px; color: var(--ink-700); }
+  .tl-lab.bot { top:14px; color: var(--ink-400); }
+  .tl-verdict { font-size:12.5px; line-height:1.6; color: var(--ink-700); margin-top:4px; }
+  .tl-verdict b { color: var(--ink-900); }
+
+  .action { font-size: 13px; color: var(--ink-700); line-height: 1.65; background: var(--green-50); border-left: 3px solid var(--green-600); padding: 12px 14px; border-radius: 0 7px 7px 0; }
+  .action b { color: var(--green-800); }
+  .caveat { font-size: 12px; color: var(--ink-500); line-height: 1.6; background: var(--gold-50); border-left: 3px solid var(--gold-500); padding: 10px 13px; border-radius: 0 6px 6px 0; }
+
+  .errbox { background: var(--red-bg); border:1px solid #f0c4be; color: var(--red); border-radius:9px; padding:14px 16px; font-size:13px; line-height:1.6; }
+  .errbox b { font-weight:700; }
+
+  /* drawer */
+  .backdrop { position: fixed; inset: 0; background: rgba(15,20,19,.42); opacity:0; pointer-events:none; transition: opacity .2s; z-index:100; }
+  .backdrop.open { opacity:1; pointer-events:auto; }
+  .drawer { position: fixed; top:0; right:0; height:100vh; width: 580px; max-width:100vw; background: var(--paper); box-shadow: -10px 0 30px rgba(0,0,0,.16); transform: translateX(100%); transition: transform .25s ease; z-index:101; overflow-y:auto; }
+  .drawer.open { transform: translateX(0); }
+  .dhead { padding: 22px 26px 16px; background: var(--ink-900); color: white; position: sticky; top:0; z-index:1; }
+  .dhead .close { position:absolute; top:16px; right:16px; background: rgba(255,255,255,.1); border:none; color:white; cursor:pointer; font-size:18px; padding:3px 11px; border-radius:6px; line-height:1.4; }
+  .dhead .close:hover { background: rgba(255,255,255,.2); }
+  .dhead .pn { font-family:"Bricolage Grotesque",sans-serif; font-size: 24px; font-weight: 700; margin:0 0 6px; letter-spacing:-.02em; }
+  .dhead .pm { font-size:12px; color: rgba(255,255,255,.7); display:flex; gap:14px; flex-wrap:wrap; }
+  .dhead .pm b { color: white; }
+  .dbody { padding: 22px 26px 70px; }
+
+  /* methodology */
+  .method h2 { font-family:"Bricolage Grotesque",sans-serif; font-size: 19px; font-weight:700; letter-spacing:-.01em; margin: 26px 0 10px; }
+  .method h2:first-child { margin-top: 4px; }
+  .method p { font-size: 13.5px; color: var(--ink-700); line-height: 1.7; margin: 0 0 12px; }
+  .method ul { font-size: 13.5px; color: var(--ink-700); line-height: 1.7; padding-left: 20px; margin: 0 0 12px; }
+  .method li { margin-bottom: 7px; }
+  .method li::marker { color: var(--green-600); }
+  .weight-table { width:100%; border-collapse:collapse; font-size:13px; margin: 6px 0 16px; border:1px solid var(--ink-200); border-radius:9px; overflow:hidden; }
+  .weight-table th { background: var(--ink-50); text-align:left; padding:9px 13px; font-size:10.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--ink-600); font-weight:700; }
+  .weight-table td { padding:10px 13px; border-top:1px solid var(--ink-100); color: var(--ink-700); vertical-align:top; }
+  .wbar { display:inline-block; height:7px; border-radius:4px; vertical-align:middle; }
+  .real-card { background: var(--green-50); border:1px solid var(--green-200); border-radius:10px; padding:16px 18px; margin:6px 0 16px; }
+  .real-card .name { font-weight:700; color: var(--green-800); }
+
+  footer { margin-top: 42px; padding-top: 20px; border-top: 1px solid var(--ink-200); font-size: 11.5px; color: var(--ink-500); line-height: 1.75; }
+  footer b { color: var(--ink-700); }
+
+  @media (max-width: 760px) {
+    .assess-grid { grid-template-columns: 1fr; }
+    .drawer { width: 100%; }
+    h1 { font-size: 25px; }
+  }
+</style>
+</head>
+<body>
+<div class="jbos-bar">
+  <div class="jbos-stripe"><i></i><i></i><i></i></div>
+  <a class="jbos-back" href="index.html" aria-label="Back to Jamaica Basketball OS">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <span>Jamaica Basketball OS</span>
+  </a>
+</div>
+<style>
+.jbos-bar{position:sticky;top:0;z-index:2147483000;background:#fff;border-bottom:1px solid #e3eae5}
+.jbos-stripe{display:flex;height:4px}
+.jbos-stripe i{flex:1}
+.jbos-stripe i:nth-child(1){background:#009b3a}
+.jbos-stripe i:nth-child(2){background:#ffd200;flex:.5}
+.jbos-stripe i:nth-child(3){background:#141414}
+.jbos-back{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;color:#18211c;text-decoration:none;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:14px;font-weight:600}
+.jbos-back:hover{color:#0a7a35}
+.jbos-back svg{display:block}
+</style>
+
+<div class="topbar"><i></i><i></i><i></i></div>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <svg class="flag" viewBox="0 0 36 24" xmlns="http://www.w3.org/2000/svg">
+      <clipPath id="fr"><rect width="36" height="24" rx="3"/></clipPath>
+      <g clip-path="url(#fr)">
+        <rect width="36" height="24" fill="#1a1a1a"/>
+        <polygon points="0,0 36,0 18,12" fill="#009b3a"/>
+        <polygon points="0,24 36,24 18,12" fill="#009b3a"/>
+        <line x1="0" y1="0" x2="36" y2="24" stroke="#ffd200" stroke-width="4.2"/>
+        <line x1="36" y1="0" x2="0" y2="24" stroke="#ffd200" stroke-width="4.2"/>
+      </g>
+    </svg>
+    <div>
+      <div class="eyebrow">JABA · Diaspora Eligibility Intelligence</div>
+      <h1>Jamaica eligibility prospect finder</h1>
+      <div class="sub">Triages basketball prospects by likelihood of holding — or being able to claim — Jamaican citizenship, and flags the FIBA window to lock them in. Heritage and statements are read by an AI model; the call is yours.</div>
+      <div class="modeltag">model: opus-eligibility v0.4 · weights tuned to citizenship-by-descent + FIBA Art. 23</div>
+    </div>
+  </div>
+  <div class="badge-live"><span class="dot"></span> AI scoring live</div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="active" data-tab="board">Prospect board</button>
+  <button data-tab="assess">Run assessment</button>
+  <button data-tab="method">Rules &amp; methodology</button>
+</nav>
+
+<!-- ============ BOARD ============ -->
+<section id="panel-board" class="panel active">
+  <div class="stat-row">
+    <div class="stat accent">
+      <div class="stat-label">Prospects tracked</div>
+      <div class="stat-val" id="kTotal">0</div>
+      <div class="stat-sub">assessed in this session</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Strong leads</div>
+      <div class="stat-val" id="kStrong">0</div>
+      <div class="stat-sub">likelihood ≥ 70</div>
+    </div>
+    <div class="stat gold">
+      <div class="stat-label">Window open</div>
+      <div class="stat-val" id="kWindow">0</div>
+      <div class="stat-sub">under 16 — document now</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Homegrown-eligible</div>
+      <div class="stat-val" id="kHome">0</div>
+      <div class="stat-sub">won't use naturalized slot</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <span class="label">Tier:</span>
+    <button class="chip active" data-filter="tier" data-val="all">All</button>
+    <button class="chip" data-filter="tier" data-val="Strong">Strong</button>
+    <button class="chip" data-filter="tier" data-val="Possible">Possible</button>
+    <button class="chip" data-filter="tier" data-val="Longshot">Longshot</button>
+    <span class="label" style="margin-left:8px;">Pathway:</span>
+    <button class="chip active" data-filter="path" data-val="all">All</button>
+    <button class="chip" data-filter="path" data-val="parent">Parent</button>
+    <button class="chip" data-filter="path" data-val="grandparent">Grandparent</button>
+    <button class="chip" data-filter="path" data-val="birth">Birth</button>
+    <input type="text" id="searchBox" class="search-input" placeholder="Search name or location…" />
+  </div>
+
+  <div class="table-wrap">
+    <table id="ptable">
+      <thead>
+        <tr>
+          <th data-sort="name">Prospect</th>
+          <th data-sort="age">Age</th>
+          <th data-sort="pos">Pos</th>
+          <th data-sort="location">Base</th>
+          <th data-sort="like" class="desc">Likelihood</th>
+          <th data-sort="pathway">Pathway</th>
+          <th data-sort="fiba">FIBA status</th>
+          <th data-sort="tier">Tier</th>
+        </tr>
+      </thead>
+      <tbody id="pbody"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <strong>Click any row</strong> to open the full eligibility read — evidence breakdown, the FIBA age-16 timeline, and the recommended next step. The board seeds with <strong>fictional demo prospects</strong> to show the range; run a real one under <strong>Run assessment</strong> and it lands here too. Likelihood is a recruiting-<em>lead</em> score, never a determination — eligibility is confirmed only by the birth certificates and passport a player provides.
+  </div>
+</section>
+
+<!-- ============ ASSESS ============ -->
+<section id="panel-assess" class="panel">
+  <p style="font-size:13.5px; color:var(--ink-600); line-height:1.7; margin:0 0 18px; max-width:680px;">
+    Enter whatever you know — even fragments. The model weighs <b>family origin</b> and <b>birthplace</b> heaviest, treats <b>stated heritage</b> as strong corroboration, gives <b>location</b> a light nudge, and deliberately discounts <b>surname</b> (Jamaican surnames are mostly Anglo-British, so they generate false positives). Paste interview quotes or bio text into the notes — it reads them.
+  </p>
+
+  <div class="form-section">
+    <h3><span class="n">1</span> Identity &amp; basketball context</h3>
+    <div class="assess-grid">
+      <div class="field"><label>First name</label><input id="f_first" type="text" placeholder="e.g. Marcus" /></div>
+      <div class="field"><label>Last name <span class="hint">(low weight)</span></label><input id="f_last" type="text" placeholder="e.g. Campbell" /></div>
+      <div class="field"><label>Age <span class="hint">(drives the FIBA window)</span></label><input id="f_age" type="number" placeholder="e.g. 15" min="8" max="40" /></div>
+      <div class="field"><label>Position</label>
+        <select id="f_pos"><option value="">—</option><option>PG</option><option>SG</option><option>Wing</option><option>F</option><option>C</option></select>
+      </div>
+      <div class="field"><label>Current base / where they play</label><input id="f_loc" type="text" placeholder="e.g. Brampton, ON" /></div>
+      <div class="field"><label>Birthplace <span class="hint">(if known)</span></label><input id="f_birth" type="text" placeholder="e.g. Toronto, Canada" /></div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3><span class="n">2</span> Heritage &amp; family <span style="margin-left:auto;font-size:10px;color:var(--ink-400);font-weight:600;">heaviest signal</span></h3>
+    <div class="assess-grid">
+      <div class="field full"><label>Known family origins</label>
+        <textarea id="f_family" placeholder="e.g. Father born in Spanish Town, Jamaica; emigrated to Canada in 2003. Paternal grandmother from Clarendon. Mother is Canadian."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-section">
+    <h3><span class="n">3</span> Public statements &amp; open-source notes</h3>
+    <div class="assess-grid">
+      <div class="field full"><label>Quotes, interviews, socials, bio text — paste raw</label>
+        <textarea id="f_statements" placeholder="e.g. From a 2024 interview: 'My pops is from Kingston, we go back every summer.' Instagram bio has a 🇯🇲. Posted about repping the island."></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <div class="left">Sent to Claude · returns a structured read in ~5s</div>
+    <div style="display:flex; gap:10px;">
+      <button class="btn-ghost" id="loadExample">Load example</button>
+      <button class="btn-primary" id="runBtn"><span id="runLabel">Run AI assessment</span></button>
+    </div>
+  </div>
+
+  <div id="resultArea" style="margin-top:24px;"></div>
+</section>
+
+<!-- ============ METHOD ============ -->
+<section id="panel-method" class="panel method">
+  <h2>The two rules that actually matter</h2>
+  <p><b>1. Jamaican citizenship by descent (who qualifies).</b> A person born outside Jamaica is a Jamaican citizen if, at the time of their birth, at least one parent was a Jamaican citizen — by birth, descent, or registration. A <b>grandparent</b> route also exists, but it requires building the full documentary chain (grandparent's birth certificate, the linking parent's papers). Anyone born in Jamaica is a citizen by birth regardless of parentage. Jamaica permits <b>dual citizenship</b>, so claiming it costs the player nothing.</p>
+
+  <p><b>2. The FIBA age-16 mechanic (why youth matter most).</b> A national team in FIBA competition may field only <b>one</b> player who acquired the nationality after age 16 — the "naturalized slot." Crucially, a descent-eligible player who only <em>claims</em> that citizenship after turning 16 still burns that single slot. But if they document it — get the Jamaican passport — <b>before their 16th birthday</b>, they count as homegrown and never touch the slot. That is the entire strategic case for scouting young: you find eligible kids early and lock them in while the window is open.</p>
+
+  <h2>How the model weighs signals</h2>
+  <p>The score is a probability that a prospect can be made eligible, not a claim about their identity. Signals are weighted by how predictive they actually are:</p>
+  <table class="weight-table">
+    <thead><tr><th>Signal</th><th style="width:140px;">Weight</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><b>Born in Jamaica</b></td><td><span class="wbar" style="width:96px;background:var(--green-600);"></span></td><td>Citizen by birth. Effectively decisive.</td></tr>
+      <tr><td><b>Parent born / citizen in Jamaica</b></td><td><span class="wbar" style="width:88px;background:var(--green-600);"></span></td><td>Clean descent pathway. The route every current NBA recruit used.</td></tr>
+      <tr><td><b>Grandparent in Jamaica</b></td><td><span class="wbar" style="width:60px;background:var(--green-500);"></span></td><td>Eligible, but documentation chain is heavier and sometimes breaks.</td></tr>
+      <tr><td><b>Explicit public statement of heritage</b></td><td><span class="wbar" style="width:66px;background:var(--gold-500);"></span></td><td>Strong corroboration — self-disclosed, not inferred. Confirms intent.</td></tr>
+      <tr><td><b>Diaspora-hub location</b></td><td><span class="wbar" style="width:26px;background:var(--ink-400);"></span></td><td>Toronto, London, NYC, South Florida, Hartford raise the base rate slightly. Weak alone.</td></tr>
+      <tr><td><b>Surname</b></td><td><span class="wbar" style="width:14px;background:var(--ink-300);"></span></td><td>Noisy. Jamaican surnames are overwhelmingly Anglo-British (colonial legacy), so common names produce false positives. Never drives a high score on its own.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>This is real, and it's happening now</h2>
+  <p>The Jamaica Basketball Association is running an active diaspora recruitment drive for the FIBA World Cup 2027 Americas qualifying cycle. Public reporting as of mid-2025:</p>
+  <div class="real-card">
+    <p style="margin:0 0 8px;"><span class="name">Committed:</span> Norman Powell and Josh Minott (played the August pre-qualifiers).</p>
+    <p style="margin:0 0 8px;"><span class="name">In process / in talks:</span> the Thompson twins (Amen &amp; Ausar) acquiring passports; Scottie Barnes, Devin Vassell, and Isaiah Stewart all reported eligible <em>through their fathers</em>.</p>
+    <p style="margin:0;">Every one of those names qualifies the same way this tool scores for: a Jamaican parent and citizenship by descent. The senior side (nickname JAMROCKERZ, coach Rick Turner) stunned Puerto Rico in the qualifiers despite hurricane disruption.</p>
+  </div>
+
+  <h2>Ethics &amp; guardrails</h2>
+  <ul>
+    <li>This is a <b>recruiting-lead triage</b>, not an eligibility ruling. Every output is contingent on documents the player voluntarily provides.</li>
+    <li>The model is built to lean on <b>self-disclosed</b> heritage and verifiable family facts — never on appearance, and never on race.</li>
+    <li>Surname and location are explicitly down-weighted and flagged as bias-prone, so a common last name in a diaspora city can't manufacture a "strong" lead by itself.</li>
+    <li>Approaches should be invitations to a program that wants them — consistent with how JABA actually recruits — not surveillance.</li>
+  </ul>
+</section>
+
+<footer>
+  Concept tool · the seeded board uses <b>fictional prospects</b> generated for demonstration. Live assessments are produced by an AI model reading the text you enter and should be treated as <b>leads requiring documentary confirmation</b> (Jamaican birth certificate of the qualifying parent/grandparent, then a PICA certificate of citizenship by descent and passport). Eligibility rules summarized from the Jamaica Basketball Association eligibility page, Jamaican nationality law, and FIBA's internal regulations on player nationality; recruitment status from public 2025 reporting and subject to change.
+</footer>
+
+</div>
+
+<!-- DRAWER -->
+<div class="backdrop" id="backdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="dhead">
+    <button class="close" onclick="closeDrawer()">×</button>
+    <div class="pn" id="dName">—</div>
+    <div class="pm" id="dMeta"></div>
+  </div>
+  <div class="dbody" id="dBody"></div>
+</aside>
+
+<script>
+// ---------- helpers ----------
+function initials(n){ return (n||'?').split(/\s+/).map(p=>p[0]).slice(0,2).join('').toUpperCase(); }
+function tierFromLike(l){
+  if (l >= 70) return 'Strong';
+  if (l >= 45) return 'Possible';
+  if (l >= 20) return 'Longshot';
+  return 'No pathway';
+}
+function tierClass(t){ return ({'Strong':'strong','Possible':'possible','Longshot':'longshot','No pathway':'none'})[t] || 'none'; }
+function likeColor(l){ return l>=70 ? 'var(--green-600)' : l>=45 ? 'var(--gold-500)' : 'var(--ink-400)'; }
+function flagLabel(f){ return ({homegrown:'Homegrown-eligible', window:'Window open', naturalized:'Naturalized slot', unknown:'Unconfirmed'})[f] || 'Unconfirmed'; }
+function pathShort(p){
+  p=(p||'').toLowerCase();
+  if(p.includes('birth')) return 'Birth';
+  if(p.includes('parent')&&!p.includes('grand')) return 'Parent';
+  if(p.includes('grand')) return 'Grandparent';
+  return 'Unclear';
+}
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ---------- seeded demo prospects (fictional) ----------
+let PROSPECTS = [
+  {
+    id:'d1', name:'Marcus Reid', age:15, pos:'Wing', ht:"6'6\"", location:'Brampton, ON',
+    assess:{
+      likelihood:88, tier:'Strong', pathway:'Parent (descent)', confidence:'High',
+      fiba_flag:'window', fiba_status:'Window open — document before 16',
+      summary:"Father born in Spanish Town and emigrated as an adult, so Marcus almost certainly holds citizenship by descent. He has publicly tied himself to the island. The only live task is paperwork before his 16th birthday.",
+      evidence:[
+        {signal:'Father born in Jamaica', strength:'strong', direction:'supports', note:'Spanish Town birth, emigrated 2003 — clean descent pathway through the father.'},
+        {signal:'Public statement of heritage', strength:'strong', direction:'supports', note:'"We go back every summer" in a 2024 interview; flag in socials. Confirms heritage and intent.'},
+        {signal:'Diaspora-hub base', strength:'weak', direction:'supports', note:'Brampton/GTA has one of the largest Jamaican populations outside the island. Minor nudge.'},
+        {signal:'Surname "Reid"', strength:'weak', direction:'neutral', note:'Common Jamaican surname but also common globally — adds almost nothing on its own.'}
+      ],
+      recommended_action:"Contact family for the father's Jamaican birth certificate, then file a PICA certificate of citizenship by descent and passport BEFORE his 16th birthday so he counts as homegrown, not a naturalized slot.",
+      caveats:"Score assumes the father held citizenship at Marcus's birth; confirm he had not formally renounced it."
+    }
+  },
+  {
+    id:'d2', name:'Dijon Bailey', age:17, pos:'PG', ht:"6'2\"", location:'South Florida, US',
+    assess:{
+      likelihood:58, tier:'Possible', pathway:'Grandparent (descent)', confidence:'Medium',
+      fiba_flag:'window', fiba_status:'Grandparent route — past 16 in months',
+      summary:"Heritage runs through a Montego Bay grandmother, which is a valid but heavier route. No public statements yet, so intent is unconfirmed. He is 17, so the homegrown window is effectively closed unless a passport was already issued earlier.",
+      evidence:[
+        {signal:'Grandmother born in Jamaica', strength:'strong', direction:'supports', note:'Montego Bay. Eligible via grandparent descent, but the documentary chain through the linking parent must hold.'},
+        {signal:'No public statement', strength:'medium', direction:'neutral', note:'No expressed interest or heritage mention found — intent and willingness unknown.'},
+        {signal:'South Florida base', strength:'weak', direction:'supports', note:'Large Jamaican-American community. Weak base-rate signal.'},
+        {signal:'Age 17', strength:'medium', direction:'against', note:'Past the pre-16 lock-in unless already documented — would likely occupy the naturalized slot.'}
+      ],
+      recommended_action:"Verify the grandmother→parent→prospect document chain first; it is the failure point. Gauge interest before investing — and price in that at 17 he probably costs the team its single naturalized slot.",
+      caveats:"Grandparent claims fail most often on a missing or mismatched middle/maiden name in the chain."
+    }
+  },
+  {
+    id:'d3', name:'Tyrell Campbell', age:19, pos:'F', ht:"6'8\"", location:'London, UK',
+    assess:{
+      likelihood:22, tier:'Longshot', pathway:'Unclear / needs info', confidence:'Low',
+      fiba_flag:'unknown', fiba_status:'No confirmed pathway',
+      summary:"This is essentially a surname-and-location guess. 'Campbell' is among the most common surnames in Jamaica, and London has a large Jamaican community — but neither is evidence. Without a confirmed family link this stays a longshot.",
+      evidence:[
+        {signal:'Surname "Campbell"', strength:'weak', direction:'supports', note:'Very common Jamaican surname — but also one of the most common British surnames. Classic false-positive risk.'},
+        {signal:'London base', strength:'weak', direction:'supports', note:'Large Jamaican-British community. Raises base rate only marginally.'},
+        {signal:'No family info', strength:'strong', direction:'neutral', note:'No parent or grandparent origin on file — the decisive signals are simply absent.'},
+        {signal:'No public statement', strength:'medium', direction:'neutral', note:'Nothing tying him to Jamaica beyond demographics.'}
+      ],
+      recommended_action:"Do not prioritise on this alone. A two-minute background check on parents' birthplaces would move this far more than any model could — get that before spending scouting time.",
+      caveat:"This profile is the textbook case for why surname is down-weighted: high apparent match, near-zero real evidence.",
+      caveats:"This profile is the textbook case for why surname is down-weighted: high apparent match, near-zero real evidence."
+    }
+  },
+  {
+    id:'d4', name:'Andre Beckford', age:14, pos:'C', ht:"6'9\"", location:'Kingston, JM',
+    assess:{
+      likelihood:96, tier:'Strong', pathway:'Birth in Jamaica', confidence:'High',
+      fiba_flag:'homegrown', fiba_status:'Citizen by birth — homegrown',
+      summary:"Born and developing in Jamaica: citizen by birth, full stop. At 14 he is a pure homegrown prospect with no slot implications. The work here is development, not eligibility.",
+      evidence:[
+        {signal:'Born in Jamaica', strength:'strong', direction:'supports', note:'Kingston. Citizenship by birth is automatic and decisive.'},
+        {signal:'Develops on-island', strength:'medium', direction:'supports', note:'Inside the domestic pipeline; passport documentation is straightforward.'},
+        {signal:'Age 14', strength:'medium', direction:'supports', note:'Years inside the pre-16 window; never a naturalized-slot question.'}
+      ],
+      recommended_action:"No eligibility action needed. Flag straight to the development pathway and U16 program tracking.",
+      caveats:"None on eligibility — this is a homegrown talent-development case."
+    }
+  },
+  {
+    id:'d5', name:'Jerome Walters', age:21, pos:'SG', ht:"6'4\"", location:'Hartford, US',
+    assess:{
+      likelihood:64, tier:'Possible', pathway:'Parent (descent)', confidence:'Medium',
+      fiba_flag:'naturalized', fiba_status:'Eligible but burns naturalized slot',
+      summary:"Mother is Jamaican-born, so the descent pathway is clean and his likelihood of qualifying is high. The catch is timing: at 21 with no prior passport, claiming now makes him the team's one naturalized player — a roster-cost decision, not just a recruiting one.",
+      evidence:[
+        {signal:'Mother born in Jamaica', strength:'strong', direction:'supports', note:'Clear descent pathway through the mother; documentation should be clean.'},
+        {signal:'Stated openness', strength:'medium', direction:'supports', note:'Has said he would "consider" representing the island — soft but positive.'},
+        {signal:'Age 21, no prior passport', strength:'strong', direction:'against', note:'Claiming after 16 means he occupies the single FIBA naturalized slot.'},
+        {signal:'Hartford base', strength:'weak', direction:'supports', note:'Notable Jamaican-American community. Minor nudge.'}
+      ],
+      recommended_action:"Eligibility is the easy part — confirm the mother's birth certificate. The real question is roster strategy: is he the best use of your one naturalized slot? Decide that before approaching.",
+      caveats:"If a Jamaican passport was ever issued before he turned 16, he would instead count as homegrown — worth checking family records."
+    }
+  }
+];
+
+// ---------- board state ----------
+const ST = { tier:'all', path:'all', search:'', sort:'like', dir:'desc' };
+
+function passFilters(p){
+  const a = p.assess;
+  if (ST.tier !== 'all' && a.tier !== ST.tier) return false;
+  if (ST.path !== 'all'){
+    const ps = pathShort(a.pathway).toLowerCase();
+    if (ST.path === 'parent' && ps !== 'parent') return false;
+    if (ST.path === 'grandparent' && ps !== 'grandparent') return false;
+    if (ST.path === 'birth' && ps !== 'birth') return false;
+  }
+  if (ST.search){
+    const q = ST.search.toLowerCase();
+    if (!((p.name||'').toLowerCase().includes(q) || (p.location||'').toLowerCase().includes(q))) return false;
+  }
+  return true;
+}
+function sortVal(p,k){
+  const a = p.assess;
+  if (k==='like') return a.likelihood;
+  if (k==='tier') return a.likelihood;
+  if (k==='pathway') return pathShort(a.pathway);
+  if (k==='fiba') return a.fiba_flag||'';
+  return p[k];
+}
+function renderBoard(){
+  const rows = PROSPECTS.filter(passFilters).sort((x,y)=>{
+    let av=sortVal(x,ST.sort), bv=sortVal(y,ST.sort);
+    if (typeof av==='string') return ST.dir==='asc'? av.localeCompare(bv): bv.localeCompare(av);
+    return ST.dir==='asc'? av-bv : bv-av;
+  });
+  document.getElementById('pbody').innerHTML = rows.map(p=>{
+    const a=p.assess; const tc=tierClass(a.tier);
+    const av = a.likelihood>=70?'strong':a.likelihood>=45?'gold':'';
+    return `<tr onclick="openDrawer('${p.id}')">
+      <td><div class="who">
+        <div class="avatar ${av}">${initials(p.name)}</div>
+        <div><div class="nm">${esc(p.name)}</div><div class="mt">${esc(p.ht||'')}${p.ht?' · ':''}${esc(p.pos||'')}</div></div>
+      </div></td>
+      <td class="num">${p.age!=null?p.age:'—'}</td>
+      <td>${esc(p.pos||'—')}</td>
+      <td style="font-size:12px;color:var(--ink-600);">${esc(p.location||'—')}</td>
+      <td><div class="likebar"><div class="track"><i style="width:${a.likelihood}%;background:${likeColor(a.likelihood)};"></i></div><span class="v" style="color:${likeColor(a.likelihood)}">${a.likelihood}</span></div></td>
+      <td style="font-size:12px;color:var(--ink-700);font-weight:600;">${esc(pathShort(a.pathway))}</td>
+      <td><span class="flagpill ${a.fiba_flag||'unknown'}">${flagLabel(a.fiba_flag)}</span></td>
+      <td><span class="tier ${tc}">${esc(a.tier)}</span></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" style="padding:28px;text-align:center;color:var(--ink-400);">No prospects match these filters.</td></tr>`;
+
+  document.getElementById('kTotal').textContent = PROSPECTS.length;
+  document.getElementById('kStrong').textContent = PROSPECTS.filter(p=>p.assess.likelihood>=70).length;
+  document.getElementById('kWindow').textContent = PROSPECTS.filter(p=>p.assess.fiba_flag==='window').length;
+  document.getElementById('kHome').textContent = PROSPECTS.filter(p=>p.assess.fiba_flag==='homegrown').length;
+}
+
+// chips + search + sort
+document.querySelectorAll('.chip[data-filter]').forEach(c=>{
+  c.addEventListener('click',()=>{
+    const k=c.dataset.filter;
+    document.querySelectorAll(`.chip[data-filter="${k}"]`).forEach(x=>x.classList.remove('active'));
+    c.classList.add('active'); ST[k]=c.dataset.val; renderBoard();
+  });
+});
+document.getElementById('searchBox').addEventListener('input',e=>{ ST.search=e.target.value; renderBoard(); });
+document.querySelectorAll('#ptable th[data-sort]').forEach(th=>{
+  th.addEventListener('click',()=>{
+    const k=th.dataset.sort;
+    if (ST.sort===k) ST.dir = ST.dir==='asc'?'desc':'asc';
+    else { ST.sort=k; ST.dir='desc'; }
+    document.querySelectorAll('#ptable th').forEach(x=>x.classList.remove('asc','desc'));
+    th.classList.add(ST.dir);
+    renderBoard();
+  });
+});
+
+// ---------- tabs ----------
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-tab]'); if(!b) return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+b.dataset.tab).classList.add('active');
+});
+
+// ---------- drawer ----------
+function fibaTimeline(p){
+  const a=p.assess; const age = p.age;
+  // position "now" along a 0..22 axis; deadline (16) fixed
+  const axisMax=22; const dlPct=(16/axisMax)*100;
+  let nowPct = age!=null ? Math.min(100,(age/axisMax)*100) : dlPct;
+  const fillPct = age!=null ? nowPct : 0;
+  let verdict='';
+  if (a.fiba_flag==='homegrown') verdict = `<b>Homegrown.</b> Documented (or documentable) before 16 — does not occupy the single naturalized slot.`;
+  else if (a.fiba_flag==='window') verdict = age!=null && age<16
+      ? `<b>Window open.</b> ${16-age} year(s) of runway. File the passport before the gold marker and the player stays homegrown.`
+      : `<b>Closing.</b> At ${age} the lock-in window is essentially shut unless a passport was already issued earlier.`;
+  else if (a.fiba_flag==='naturalized') verdict = `<b>Naturalized slot.</b> Claiming after 16 means this player uses the team's one permitted naturalized spot — a roster-cost decision.`;
+  else verdict = `<b>Unconfirmed.</b> No pathway established yet, so FIBA status can't be set.`;
+  return `<div class="timeline">
+    <div class="tl-track">
+      <div class="tl-fill" style="width:${fillPct}%;"></div>
+      <div class="tl-node" style="left:0;"><div class="tl-lab top">Birth</div><div class="tl-lab bot">descent begins</div></div>
+      <div class="tl-node deadline" style="left:${dlPct}%;"><div class="tl-lab top">Age 16</div><div class="tl-lab bot">lock-in deadline</div></div>
+      <div class="tl-node now" style="left:${nowPct}%;"><div class="tl-lab top">${age!=null?('Now · '+age):'Now'}</div></div>
+    </div>
+    <div class="tl-verdict">${verdict}</div>
+  </div>`;
+}
+
+function openDrawer(id){
+  const p=PROSPECTS.find(x=>x.id===id); if(!p) return; const a=p.assess;
+  document.getElementById('dName').textContent = p.name;
+  document.getElementById('dMeta').innerHTML =
+    `<span><b>${esc(p.pos||'—')}</b>${p.ht?' · '+esc(p.ht):''}</span>`+
+    `<span>${p.age!=null?('Age <b>'+p.age+'</b>'):''}</span>`+
+    `<span>${esc(p.location||'')}</span>`+
+    (p.birthplace?`<span>born ${esc(p.birthplace)}</span>`:'');
+
+  const caveat = a.caveats || a.caveat || '';
+  document.getElementById('dBody').innerHTML = `
+    <div class="dsec">
+      <div class="ai-card">
+        <div class="lbl">Eligibility likelihood · AI read</div>
+        <div class="score-row">
+          <div class="score">${a.likelihood}</div><div class="score-out">/ 100</div>
+          <div class="conf">Confidence: ${esc(a.confidence||'—')}</div>
+        </div>
+        <div class="meter"><i style="width:${a.likelihood}%;"></i></div>
+        <div class="tags">
+          <span class="t">Tier: <b>${esc(a.tier)}</b></span>
+          <span class="t">Pathway: <b>${esc(a.pathway)}</b></span>
+          <span class="t">FIBA: <b>${flagLabel(a.fiba_flag)}</b></span>
+        </div>
+        <div class="summary">${esc(a.summary||'')}</div>
+      </div>
+    </div>
+
+    <div class="dsec">
+      <h4>FIBA age-16 window</h4>
+      ${fibaTimeline(p)}
+    </div>
+
+    <div class="dsec">
+      <h4>Evidence weighed</h4>
+      ${(a.evidence||[]).map(ev=>`
+        <div class="ev">
+          <div class="head">
+            <span class="dirdot ${ev.direction||'neutral'}"></span>
+            <span class="sig">${esc(ev.signal)}</span>
+            <span class="strength ${ev.strength||'weak'}">${esc(ev.strength||'')}</span>
+          </div>
+          <div class="nt">${esc(ev.note||'')}</div>
+        </div>`).join('')}
+    </div>
+
+    <div class="dsec">
+      <h4>Recommended next step</h4>
+      <div class="action">${esc(a.recommended_action||'')}</div>
+    </div>
+
+    ${caveat?`<div class="dsec"><h4>Caveats</h4><div class="caveat">${esc(caveat)}</div></div>`:''}
+  `;
+  document.getElementById('backdrop').classList.add('open');
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer(){
+  document.getElementById('backdrop').classList.remove('open');
+  document.getElementById('drawer').classList.remove('open');
+}
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeDrawer(); });
+
+// ---------- AI assessment ----------
+const SYSTEM_PROMPT = `You are an eligibility analyst for the Jamaica Basketball Association's diaspora recruitment program. You triage basketball prospects for the likelihood that they hold, or could be made to hold, Jamaican citizenship, and you flag the FIBA roster implications.
+
+ELIGIBILITY RULES:
+- Citizenship by descent: a person born outside Jamaica is a Jamaican citizen if at least one PARENT was a Jamaican citizen (by birth, descent, or registration) at the time of their birth. This is the clean, strong pathway.
+- Grandparent route also exists but requires a heavier documentary chain (grandparent's birth cert + the linking parent's papers) and fails more often.
+- Anyone BORN in Jamaica is a citizen by birth, regardless of parents. Decisive.
+- Jamaica permits DUAL citizenship, so claiming it costs the player nothing.
+
+FIBA AGE-16 MECHANIC (critical):
+- A national team may field only ONE player who acquired the nationality after age 16 (the "naturalized slot").
+- A descent-eligible player who only CLAIMS citizenship (gets a passport) AFTER turning 16 still burns that single slot.
+- But if the passport is documented BEFORE the 16th birthday, the player counts as "homegrown" and never uses the slot.
+- So for prospects under 16 with a descent pathway, the action is: document before 16. Set fiba_flag to "window".
+- For under-16 already born in Jamaica or already documented: fiba_flag "homegrown".
+- For eligible-by-descent players who are 16+ with no prior passport: fiba_flag "naturalized".
+- If no pathway is established: fiba_flag "unknown".
+
+SIGNAL WEIGHTING (be disciplined):
+- Born in Jamaica / parent Jamaican-born = strongest.
+- Grandparent Jamaican = strong but heavier.
+- Explicit public statement of Jamaican heritage = strong CORROBORATION (self-disclosed, confirms intent) but is not itself proof of citizenship.
+- Diaspora-hub location (Toronto/GTA, London UK, NYC, South Florida, Hartford, Birmingham UK) = WEAK base-rate nudge only.
+- Surname = WEAK and noisy. Jamaican surnames are overwhelmingly Anglo-British due to colonial history, so common surnames generate false positives. NEVER let surname alone produce a high score; flag it weak and bias-prone.
+- NEVER infer ethnicity from appearance or race. Only use stated/verifiable facts.
+
+This is a recruiting-LEAD triage, not a determination. Actual eligibility requires the birth certificates and passport the player provides. Frame outputs accordingly and be honest about missing information (lower confidence when family origin is unknown).
+
+Return ONLY a valid JSON object, no markdown, no backticks, no commentary, with EXACTLY this shape:
+{
+  "likelihood": <integer 0-100>,
+  "tier": "Strong" | "Possible" | "Longshot" | "No pathway",
+  "pathway": "Birth in Jamaica" | "Parent (descent)" | "Grandparent (descent)" | "Unclear / needs info",
+  "confidence": "High" | "Medium" | "Low",
+  "fiba_flag": "homegrown" | "window" | "naturalized" | "unknown",
+  "fiba_status": "<short phrase>",
+  "summary": "<2-3 sentence plain-English read>",
+  "evidence": [ { "signal": "<short>", "strength": "strong"|"medium"|"weak", "direction": "supports"|"neutral"|"against", "note": "<one concise sentence>" } ],
+  "recommended_action": "<concrete next step for the scout>",
+  "caveats": "<key risk or missing-data caveat>"
+}
+Use 3-5 evidence items. Keep all notes to one sentence. tier must match likelihood (>=70 Strong, 45-69 Possible, 20-44 Longshot, <20 No pathway).`;
+
+function gather(){
+  return {
+    first: document.getElementById('f_first').value.trim(),
+    last: document.getElementById('f_last').value.trim(),
+    age: document.getElementById('f_age').value.trim(),
+    pos: document.getElementById('f_pos').value.trim(),
+    loc: document.getElementById('f_loc').value.trim(),
+    birth: document.getElementById('f_birth').value.trim(),
+    family: document.getElementById('f_family').value.trim(),
+    statements: document.getElementById('f_statements').value.trim()
+  };
+}
+
+async function runAssessment(){
+  const g = gather();
+  if (!g.first && !g.last && !g.family && !g.statements){
+    document.getElementById('resultArea').innerHTML =
+      `<div class="errbox"><b>Add something to assess.</b> At minimum a name plus any family origin or public statement — the family and statements fields carry almost all the signal.</div>`;
+    return;
+  }
+  const btn=document.getElementById('runBtn'), lbl=document.getElementById('runLabel');
+  btn.disabled=true; lbl.innerHTML=`<span class="spinner"></span> Assessing…`;
+  document.getElementById('resultArea').innerHTML =
+    `<div style="font-size:13px;color:var(--ink-500);padding:8px 0;">Reading heritage, statements, and the age window…</div>`;
+
+  const userMsg = `Assess this basketball prospect for Jamaican eligibility.\n\n`+
+    `First name: ${g.first||'(unknown)'}\n`+
+    `Last name: ${g.last||'(unknown)'}\n`+
+    `Age: ${g.age||'(unknown)'}\n`+
+    `Position: ${g.pos||'(unknown)'}\n`+
+    `Current base / where they play: ${g.loc||'(unknown)'}\n`+
+    `Birthplace: ${g.birth||'(unknown)'}\n`+
+    `Known family origins: ${g.family||'(none provided)'}\n`+
+    `Public statements / open-source notes: ${g.statements||'(none provided)'}\n\n`+
+    `Return ONLY the JSON object.`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1000,
+        system: SYSTEM_PROMPT,
+        messages:[{ role:"user", content: userMsg }]
+      })
+    });
+    if (!res.ok){ throw new Error("API returned status "+res.status); }
+    const data = await res.json();
+    const text = (data.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n");
+    const clean = text.replace(/```json/gi,"").replace(/```/g,"").trim();
+    let a;
+    try { a = JSON.parse(clean); }
+    catch(parseErr){
+      const m = clean.match(/\{[\s\S]*\}/);
+      if (m) a = JSON.parse(m[0]); else throw parseErr;
+    }
+    // normalize
+    a.likelihood = Math.max(0, Math.min(100, parseInt(a.likelihood,10)||0));
+    if (!a.tier) a.tier = tierFromLike(a.likelihood);
+    if (!Array.isArray(a.evidence)) a.evidence = [];
+
+    const name = (g.first+' '+g.last).trim() || g.first || g.last || 'Unnamed prospect';
+    const id = 'a'+Date.now();
+    const prospect = { id, name, age: g.age?parseInt(g.age,10):null, pos:g.pos, ht:'', location:g.loc, birthplace:g.birth, assess:a };
+    PROSPECTS.unshift(prospect);
+    renderBoard();
+
+    renderResult(prospect);
+  } catch(err){
+    document.getElementById('resultArea').innerHTML =
+      `<div class="errbox"><b>Couldn't complete the assessment.</b><br>${esc(err.message||String(err))}<br><br>This tool needs to reach the Anthropic API from within the artifact. Try again in a moment — if it persists, the connection to the model may be unavailable here.</div>`;
+  } finally {
+    btn.disabled=false; lbl.textContent="Run AI assessment";
+  }
+}
+
+function renderResult(p){
+  const a=p.assess; const caveat=a.caveats||a.caveat||'';
+  document.getElementById('resultArea').innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+      <span style="font-family:'Bricolage Grotesque',sans-serif;font-size:16px;font-weight:700;">${esc(p.name)}</span>
+      <span class="tier ${tierClass(a.tier)}">${esc(a.tier)}</span>
+      <button class="btn-ghost" style="margin-left:auto;" onclick="openDrawer('${p.id}')">Open full card →</button>
+    </div>
+    <div class="ai-card">
+      <div class="lbl">Eligibility likelihood · AI read</div>
+      <div class="score-row"><div class="score">${a.likelihood}</div><div class="score-out">/ 100</div><div class="conf">Confidence: ${esc(a.confidence||'—')}</div></div>
+      <div class="meter"><i style="width:${a.likelihood}%;"></i></div>
+      <div class="tags"><span class="t">Pathway: <b>${esc(a.pathway)}</b></span><span class="t">FIBA: <b>${flagLabel(a.fiba_flag)}</b></span></div>
+      <div class="summary">${esc(a.summary||'')}</div>
+    </div>
+    <div class="dsec" style="margin-top:18px;"><h4>FIBA age-16 window</h4>${fibaTimeline(p)}</div>
+    <div class="dsec"><h4>Evidence weighed</h4>
+      ${(a.evidence||[]).map(ev=>`<div class="ev"><div class="head"><span class="dirdot ${ev.direction||'neutral'}"></span><span class="sig">${esc(ev.signal)}</span><span class="strength ${ev.strength||'weak'}">${esc(ev.strength||'')}</span></div><div class="nt">${esc(ev.note||'')}</div></div>`).join('')}
+    </div>
+    <div class="dsec"><h4>Recommended next step</h4><div class="action">${esc(a.recommended_action||'')}</div></div>
+    ${caveat?`<div class="dsec"><h4>Caveats</h4><div class="caveat">${esc(caveat)}</div></div>`:''}
+    <div class="note" style="margin-top:6px;">Saved to the <b>Prospect board</b>. This is a lead, not a ruling — confirm with the qualifying relative's Jamaican birth certificate before acting.</div>
+  `;
+}
+
+document.getElementById('runBtn').addEventListener('click', runAssessment);
+document.getElementById('loadExample').addEventListener('click',()=>{
+  document.getElementById('f_first').value='Jamal';
+  document.getElementById('f_last').value='Henry';
+  document.getElementById('f_age').value='15';
+  document.getElementById('f_pos').value='Wing';
+  document.getElementById('f_loc').value='Scarborough, ON';
+  document.getElementById('f_birth').value='Toronto, Canada';
+  document.getElementById('f_family').value='Father was born in Montego Bay, Jamaica and moved to Toronto as a teenager. Paternal grandparents still live in Jamaica. Mother is Canadian-born.';
+  document.getElementById('f_statements').value='In a high-school feature he said: "My dad\'s side is all Jamaican, I grew up on the food and the music, I\'d love to play for the island one day." His TikTok bio includes a 🇯🇲 and "JA roots".';
+  document.getElementById('resultArea').innerHTML='';
+});
+
+// init
+renderBoard();
+document.querySelector('#ptable th[data-sort="like"]').classList.add('desc');
+</script>
+</body>
+</html>

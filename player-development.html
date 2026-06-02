@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Jamaica Basketball — Player Development</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --c-50:  #F5F5F7;
+    --c-100: #E8E8EC;
+    --c-200: #D1D1D6;
+    --c-400: #8E8E93;
+    --c-500: #636366;
+    --c-600: #3A3A3C;
+    --c-700: #1C1C1E;
+    --c-800: #0F0F11;
+    --c-900: #000000;
+    --gray-50:  #F9FAFB;
+    --gray-100: #F3F4F6;
+    --gray-200: #E5E7EB;
+    --gray-300: #D1D5DB;
+    --gray-400: #9CA3AF;
+    --gray-500: #6B7280;
+    --gray-600: #4B5563;
+    --gray-700: #374151;
+    --gray-800: #1F2937;
+    --gray-900: #111827;
+    /* Accent palette — Jamaica green (token names kept; values now green) */
+    --r-50:  #E7F6EC;
+    --r-100: #C3E8D0;
+    --r-200: #95DCB1;
+    --r-500: #15A94C;
+    --r-600: #009A3D;
+    --r-700: #00752D;
+    --r-800: #00451A;
+    /* Jamaica gold — reserved for elite / top-tier highlights */
+    --g-50:  #FFF6CC;
+    --g-500: #FED100;
+    --g-700: #8A6E00;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--gray-900); background: #ffffff;
+    -webkit-font-smoothing: antialiased; line-height: 1.5;
+  }
+  .wrap { max-width: 1140px; margin: 0 auto; padding: 32px 24px 48px; }
+  header { padding-bottom: 20px; border-bottom: 1px solid var(--gray-200); margin-bottom: 24px; }
+  .eyebrow {
+    font-size: 11px; color: var(--r-600); text-transform: uppercase;
+    letter-spacing: 1.2px; font-weight: 600; margin-bottom: 6px;
+  }
+  h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px; color: var(--gray-900); letter-spacing: -0.01em; }
+  .sub { font-size: 13px; color: var(--gray-500); }
+  /* Role switcher */
+  .role-switch {
+    display: inline-flex; gap: 2px; align-items: center;
+    border: 1px solid var(--gray-300); border-radius: 8px; padding: 3px;
+    background: white;
+  }
+  .role-switch button {
+    padding: 6px 14px; font-size: 12px; font-weight: 500; font-family: inherit;
+    background: transparent; border: none; color: var(--gray-600);
+    cursor: pointer; border-radius: 5px; transition: all .12s ease;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .role-switch button.active {
+    background: var(--c-700); color: white;
+  }
+  /* Tabs */
+  nav.tabs {
+    display: flex; gap: 4px; flex-wrap: wrap;
+    margin-bottom: 24px; border-bottom: 1px solid var(--gray-200);
+  }
+  nav.tabs button {
+    padding: 11px 16px; font-size: 13px; font-family: inherit;
+    background: transparent; border: none; cursor: pointer;
+    color: var(--gray-500); font-weight: 500;
+    border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all .15s;
+  }
+  nav.tabs button:hover { color: var(--gray-800); }
+  nav.tabs button.active { color: var(--r-600); border-bottom-color: var(--r-600); font-weight: 600; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .view { display: none; }
+  .view.active { display: block; }
+  /* Stat cards */
+  .stat-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px; margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--c-50); border-radius: 8px; padding: 14px 16px;
+    border: 1px solid var(--c-100);
+  }
+  .stat-label {
+    font-size: 11px; color: var(--c-700); text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 600; margin-bottom: 4px;
+  }
+  .stat-val { font-size: 22px; font-weight: 600; color: var(--gray-900); line-height: 1.2; }
+  .stat-sub { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+  .stat-accent { background: var(--r-50); border-color: var(--r-100); }
+  .stat-accent .stat-label { color: var(--r-600); }
+  /* Filter chips */
+  .filter-bar {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    padding: 10px 14px; background: var(--gray-50); border-radius: 6px;
+    margin-bottom: 12px;
+  }
+  .filter-bar .label { font-size: 12px; color: var(--gray-600); font-weight: 500; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 12px; font-size: 12px; font-family: inherit;
+    border-radius: 999px; border: 1px solid var(--gray-300);
+    background: white; color: var(--gray-600); cursor: pointer;
+    transition: all .12s ease; font-weight: 500;
+  }
+  .chip:hover { border-color: var(--c-400); }
+  .chip.active { background: var(--c-700); color: white; border-color: var(--c-700); }
+  .chip.active.red { background: var(--r-600); border-color: var(--r-600); }
+  .search-input {
+    margin-left: auto; padding: 6px 12px; font-size: 12px; font-family: inherit;
+    border: 1px solid var(--gray-300); border-radius: 6px; min-width: 180px;
+    color: var(--gray-700); background: white;
+  }
+  /* Player table */
+  .table-wrap {
+    background: white; border-radius: 8px;
+    border: 1px solid var(--gray-200); overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead tr {
+    background: var(--c-50); font-size: 11px; color: var(--c-700);
+    text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600;
+  }
+  thead th { padding: 10px 14px; text-align: left; cursor: pointer; user-select: none; }
+  thead th:hover { color: var(--r-600); }
+  thead th.sort-asc::after { content: ' ↑'; color: var(--r-600); }
+  thead th.sort-desc::after { content: ' ↓'; color: var(--r-600); }
+  tbody tr { border-top: 1px solid var(--gray-100); cursor: pointer; transition: background .12s; }
+  tbody tr:hover { background: var(--r-50); }
+  tbody td { padding: 11px 14px; }
+  td.num { font-weight: 600; color: var(--gray-900); font-variant-numeric: tabular-nums; }
+  td.mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 11px; color: var(--gray-500); }
+  /* Tier pills */
+  .tier {
+    display: inline-block; font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 999px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .tier.elite { background: var(--g-500); color: var(--c-900); }
+  .tier.high  { background: var(--r-50); color: var(--r-600); border: 1px solid var(--r-100); }
+  .tier.track { background: var(--c-700); color: white; }
+  .tier.dev   { background: var(--c-100); color: var(--c-700); }
+  /* Notes */
+  .note {
+    font-size: 13px; color: var(--gray-600); line-height: 1.7;
+    border-left: 3px solid var(--r-600); background: var(--c-50);
+    padding: 12px 16px; border-radius: 0 6px 6px 0; margin-top: 20px;
+  }
+  .note strong { color: var(--gray-900); font-weight: 600; }
+  /* Coach view: form */
+  .form-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 16px 20px;
+  }
+  .form-section {
+    background: white; border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 18px 20px; margin-bottom: 16px;
+  }
+  .form-section h3 {
+    font-size: 13px; font-weight: 600; color: var(--c-700);
+    text-transform: uppercase; letter-spacing: 0.6px;
+    margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--gray-100);
+  }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label { font-size: 11px; color: var(--gray-600); font-weight: 500; }
+  .field input, .field select, .field textarea {
+    padding: 7px 10px; font-size: 13px; font-family: inherit;
+    border: 1px solid var(--gray-300); border-radius: 5px;
+    background: white; color: var(--gray-900); width: 100%;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none; border-color: var(--r-600); box-shadow: 0 0 0 3px var(--r-50);
+  }
+  .field textarea { resize: vertical; min-height: 70px; }
+  .form-actions {
+    display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;
+    padding-top: 16px; border-top: 1px solid var(--gray-100);
+  }
+  .btn-primary {
+    padding: 8px 18px; font-size: 13px; font-weight: 500; font-family: inherit;
+    border-radius: 6px; border: none; background: var(--r-600); color: white;
+    cursor: pointer; transition: all .12s ease;
+  }
+  .btn-primary:hover { background: var(--r-700); }
+  .btn-ghost {
+    padding: 8px 18px; font-size: 13px; font-weight: 500; font-family: inherit;
+    border-radius: 6px; border: 1px solid var(--gray-300);
+    background: white; color: var(--gray-700); cursor: pointer; transition: all .12s ease;
+  }
+  .btn-ghost:hover { border-color: var(--c-700); color: var(--c-700); }
+  /* My roster cards */
+  .roster-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 12px;
+  }
+  .roster-card {
+    background: white; border: 1px solid var(--gray-200);
+    border-radius: 8px; padding: 14px 16px; cursor: pointer;
+    transition: all .12s; display: flex; gap: 12px; align-items: center;
+  }
+  .roster-card:hover { border-color: var(--r-600); }
+  .avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--c-700); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; flex-shrink: 0;
+  }
+  .avatar.r { background: var(--g-500); color: var(--c-900); }
+  .roster-card .info { flex: 1; min-width: 0; }
+  .roster-card .name { font-size: 13px; font-weight: 600; color: var(--gray-900); }
+  .roster-card .meta { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+  .roster-card .last {
+    font-size: 10px; color: var(--gray-400); margin-top: 4px; text-transform: uppercase;
+    letter-spacing: 0.5px; font-weight: 500;
+  }
+  /* Activity log */
+  .activity { font-size: 12px; color: var(--gray-600); line-height: 1.7; }
+  .activity .row {
+    padding: 8px 0; border-top: 1px solid var(--gray-100);
+    display: flex; justify-content: space-between; gap: 16px;
+  }
+  .activity .row:first-child { border-top: none; }
+  .activity .row .when { color: var(--gray-400); font-size: 11px; white-space: nowrap; }
+  /* ---- Player drawer ---- */
+  .drawer-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+    opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 100;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; height: 100vh; width: 560px; max-width: 100vw;
+    background: white; box-shadow: -8px 0 24px rgba(0,0,0,0.12);
+    transform: translateX(100%); transition: transform .25s ease;
+    z-index: 101; overflow-y: auto;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer-head {
+    padding: 20px 24px 14px; border-bottom: 1px solid var(--gray-200);
+    background: var(--c-700); color: white; position: sticky; top: 0; z-index: 1;
+  }
+  .drawer-head .close {
+    position: absolute; top: 14px; right: 14px;
+    background: transparent; border: none; color: white; cursor: pointer;
+    font-size: 18px; padding: 4px 10px; border-radius: 4px;
+  }
+  .drawer-head .close:hover { background: rgba(255,255,255,0.1); }
+  .drawer-head .player-name { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+  .drawer-head .player-meta {
+    font-size: 12px; color: rgba(255,255,255,0.75);
+    display: flex; gap: 16px; flex-wrap: wrap;
+  }
+  .drawer-head .player-meta strong { color: white; font-weight: 600; }
+  .drawer-body { padding: 20px 24px 60px; }
+  .drawer-section { margin-bottom: 24px; }
+  .drawer-section h4 {
+    font-size: 11px; color: var(--c-700); text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 600;
+    margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--gray-100);
+  }
+  .measurables-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px;
+  }
+  .measure {
+    padding: 10px 12px; background: var(--c-50); border-radius: 6px;
+    border: 1px solid var(--c-100);
+  }
+  .measure .k {
+    font-size: 10px; color: var(--c-700); text-transform: uppercase;
+    letter-spacing: 0.5px; font-weight: 600;
+  }
+  .measure .v { font-size: 16px; font-weight: 600; color: var(--gray-900); margin-top: 2px; }
+  .measure .pct { font-size: 10px; color: var(--gray-500); margin-top: 2px; }
+  .ai-card {
+    background: linear-gradient(180deg, var(--c-700) 0%, var(--c-800) 100%);
+    border-radius: 8px; padding: 18px 20px; color: white;
+  }
+  .ai-card .lbl {
+    font-size: 10px; color: var(--r-200); text-transform: uppercase;
+    letter-spacing: 0.6px; font-weight: 600; margin-bottom: 8px;
+  }
+  .ai-card .score-row { display: flex; align-items: baseline; gap: 16px; margin-bottom: 12px; }
+  .ai-card .score { font-size: 42px; font-weight: 700; line-height: 1; color: white; }
+  .ai-card .score-out { font-size: 16px; color: rgba(255,255,255,0.5); font-weight: 500; }
+  .ai-card .conf {
+    margin-left: auto; padding: 4px 10px; background: rgba(255,255,255,0.12);
+    border-radius: 999px; font-size: 11px; font-weight: 500;
+  }
+  .ai-card .pathway {
+    font-size: 13px; color: rgba(255,255,255,0.92); line-height: 1.6;
+    padding: 10px 12px; background: rgba(0,154,61,0.16);
+    border-left: 3px solid var(--r-500); border-radius: 0 4px 4px 0; margin-top: 10px;
+  }
+  .ai-card .pathway strong { color: white; font-weight: 600; }
+  .priorities { margin: 0; padding-left: 18px; font-size: 13px; color: var(--gray-700); line-height: 1.7; }
+  .priorities li::marker { color: var(--r-600); font-weight: 700; }
+  .comp-row {
+    display: flex; gap: 12px; align-items: center; padding: 10px 12px;
+    background: var(--gray-50); border-radius: 6px; margin-bottom: 6px;
+  }
+  .comp-row .arch {
+    font-size: 12px; font-weight: 600; color: var(--gray-900); flex: 1;
+  }
+  .comp-row .sim {
+    font-size: 11px; color: var(--gray-500);
+  }
+  .comp-row .bar {
+    width: 60px; height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden;
+  }
+  .comp-row .bar > div { height: 100%; background: var(--r-600); }
+  .scout-note {
+    font-size: 13px; color: var(--gray-700); line-height: 1.7;
+    background: var(--c-50); border-left: 3px solid var(--c-700);
+    padding: 12px 14px; border-radius: 0 6px 6px 0;
+  }
+  .scout-note strong { color: var(--gray-900); }
+  /* Misc */
+  footer {
+    margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--gray-200);
+    font-size: 11px; color: var(--gray-500); line-height: 1.7;
+  }
+  .right-stack { display: flex; gap: 12px; align-items: flex-start; }
+  @media (max-width: 720px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .drawer { width: 100%; }
+    .right-stack { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="jbos-bar">
+  <div class="jbos-stripe"><i></i><i></i><i></i></div>
+  <a class="jbos-back" href="index.html" aria-label="Back to Jamaica Basketball OS">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    <span>Jamaica Basketball OS</span>
+  </a>
+</div>
+<style>
+.jbos-bar{position:sticky;top:0;z-index:2147483000;background:#fff;border-bottom:1px solid #e3eae5}
+.jbos-stripe{display:flex;height:4px}
+.jbos-stripe i{flex:1}
+.jbos-stripe i:nth-child(1){background:#009b3a}
+.jbos-stripe i:nth-child(2){background:#ffd200;flex:.5}
+.jbos-stripe i:nth-child(3){background:#141414}
+.jbos-back{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;color:#18211c;text-decoration:none;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;font-size:14px;font-weight:600}
+.jbos-back:hover{color:#0a7a35}
+.jbos-back svg{display:block}
+</style>
+
+<div class="wrap">
+
+<header style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;">
+  <div style="flex: 1; min-width: 0;">
+    <div class="eyebrow">Jamaica Basketball · Player Development System</div>
+    <h1>Prospect development profile</h1>
+    <div class="sub">Track program athletes across measurables, game performance, and AI-projected pathway · coach upload + federation-wide dashboard</div>
+    <div style="font-size: 11px; color: var(--gray-500); margin-top: 6px;">
+      Demo data · 15 prospects across U15 / U17 boys pipeline · model v0.3 (JABA High Performance benchmark)
+    </div>
+  </div>
+  <div class="role-switch" id="roleSwitch">
+    <button class="active" data-role="coach">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+      Coach view
+    </button>
+    <button data-role="org">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+      Org dashboard
+    </button>
+  </div>
+</header>
+
+<!-- ============ COACH VIEW ============ -->
+<section id="view-coach" class="view active">
+  <nav class="tabs" id="coachTabs">
+    <button class="active" data-tab="roster">My roster</button>
+    <button data-tab="add">Add / update player</button>
+    <button data-tab="activity">Recent uploads</button>
+  </nav>
+
+  <!-- Roster -->
+  <section id="panel-roster" class="panel active">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <div style="font-size: 13px; color: var(--gray-600);">
+        Coach <strong style="color: var(--gray-900);">D. Campbell</strong> · Kingston Monarchs U17 · 6 active prospects
+      </div>
+      <button class="btn-primary" onclick="document.querySelector('#coachTabs button[data-tab=add]').click()">+ Add prospect</button>
+    </div>
+    <div class="roster-grid" id="rosterGrid"></div>
+    <div class="note">
+      Click any prospect to open their development card. Uploaded data syncs to the JABA federation-wide dashboard within 24 hours, where High Performance staff and national-team evaluators can review aggregated benchmarks.
+    </div>
+  </section>
+
+  <!-- Add player -->
+  <section id="panel-add" class="panel">
+    <p style="font-size: 13px; color: var(--gray-600); line-height: 1.7; margin-bottom: 16px;">
+      Capture what the NBA combine collects, plus the season context that matters for development tracking. Required fields are marked *. Coaches can update a profile at any time — history is preserved on the org dashboard.
+    </p>
+
+    <div class="form-section">
+      <h3>Bio &amp; identification</h3>
+      <div class="form-grid">
+        <div class="field"><label>First name *</label><input type="text" value="Jamal" /></div>
+        <div class="field"><label>Last name *</label><input type="text" value="Okonkwo" /></div>
+        <div class="field"><label>Date of birth *</label><input type="date" value="2008-04-12" /></div>
+        <div class="field">
+          <label>Position *</label>
+          <select><option>Point Guard</option><option>Shooting Guard</option><option selected>Wing</option><option>Forward</option><option>Centre</option></select>
+        </div>
+        <div class="field">
+          <label>Age group</label>
+          <select><option>U13</option><option>U15</option><option selected>U17</option><option>U19</option></select>
+        </div>
+        <div class="field">
+          <label>Region</label>
+          <select><option>Kingston</option><option selected>St. Andrew</option><option>St. James</option><option>St. Catherine</option><option>Clarendon</option><option>St. Thomas</option><option>Manchester</option><option>St. Ann</option></select>
+        </div>
+        <div class="field"><label>Club</label><input type="text" value="Kingston Monarchs" /></div>
+        <div class="field"><label>School</label><input type="text" value="St. Marcellinus SS" /></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Anthropometrics &amp; combine measurables</h3>
+      <div class="form-grid">
+        <div class="field"><label>Height — barefoot (cm)</label><input type="number" value="195" /></div>
+        <div class="field"><label>Height — with shoes (cm)</label><input type="number" value="197" /></div>
+        <div class="field"><label>Weight (kg)</label><input type="number" value="86" /></div>
+        <div class="field"><label>Wingspan (cm)</label><input type="number" value="206" /></div>
+        <div class="field"><label>Standing reach (cm)</label><input type="number" value="258" /></div>
+        <div class="field"><label>Hand length (cm)</label><input type="number" value="22.0" step="0.1" /></div>
+        <div class="field"><label>Hand width (cm)</label><input type="number" value="24.5" step="0.1" /></div>
+        <div class="field"><label>Body fat %</label><input type="number" value="9.4" step="0.1" /></div>
+        <div class="field"><label>Standing vertical (cm)</label><input type="number" value="76" /></div>
+        <div class="field"><label>Max vertical (cm)</label><input type="number" value="92" /></div>
+        <div class="field"><label>Lane agility (sec)</label><input type="number" value="11.2" step="0.01" /></div>
+        <div class="field"><label>3/4-court sprint (sec)</label><input type="number" value="3.21" step="0.01" /></div>
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Season game statistics</h3>
+      <div class="form-grid">
+        <div class="field"><label>Games played</label><input type="number" value="22" /></div>
+        <div class="field"><label>Minutes / game</label><input type="number" value="28.4" step="0.1" /></div>
+        <div class="field"><label>Points / game</label><input type="number" value="17.8" step="0.1" /></div>
+        <div class="field"><label>Rebounds / game</label><input type="number" value="6.4" step="0.1" /></div>
+        <div class="field"><label>Assists / game</label><input type="number" value="3.7" step="0.1" /></div>
+        <div class="field"><label>Steals / game</label><input type="number" value="1.6" step="0.1" /></div>
+        <div class="field"><label>Blocks / game</label><input type="number" value="0.9" step="0.1" /></div>
+        <div class="field"><label>Turnovers / game</label><input type="number" value="2.4" step="0.1" /></div>
+        <div class="field"><label>FG %</label><input type="number" value="48.2" step="0.1" /></div>
+        <div class="field"><label>3-point %</label><input type="number" value="36.4" step="0.1" /></div>
+        <div class="field"><label>Free throw %</label><input type="number" value="78.1" step="0.1" /></div>
+        <div class="field"><label>Usage rate (est.)</label><input type="number" value="24.5" step="0.1" /></div>
+      </div>
+      <div style="margin-top: 12px;" class="field">
+        <label>Upload box-score CSV (multiple games at once)</label>
+        <input type="file" accept=".csv" />
+      </div>
+    </div>
+
+    <div class="form-section">
+      <h3>Coach assessment (1–5)</h3>
+      <div class="form-grid">
+        <div class="field"><label>Basketball IQ</label><input type="number" min="1" max="5" value="4" /></div>
+        <div class="field"><label>Coachability</label><input type="number" min="1" max="5" value="5" /></div>
+        <div class="field"><label>Motor / effort</label><input type="number" min="1" max="5" value="4" /></div>
+        <div class="field"><label>Leadership</label><input type="number" min="1" max="5" value="3" /></div>
+        <div class="field"><label>Defensive engagement</label><input type="number" min="1" max="5" value="4" /></div>
+        <div class="field"><label>Frame projectability</label><input type="number" min="1" max="5" value="4" /></div>
+      </div>
+      <div style="margin-top: 12px;" class="field">
+        <label>Coach scouting note</label>
+        <textarea>Long, fluid wing with two-way potential. Decision-making under pressure is the next step — turnovers spike against switching defenses. Frame is still filling out; projects to add 6-8 kg of functional weight by U19.</textarea>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-ghost">Save draft</button>
+      <button class="btn-primary">Submit to JABA</button>
+    </div>
+  </section>
+
+  <!-- Activity -->
+  <section id="panel-activity" class="panel">
+    <div class="form-section">
+      <h3>Recent uploads</h3>
+      <div class="activity">
+        <div class="row"><div><strong>Jamal Okonkwo</strong> · season stats updated · games 21–22 added</div><div class="when">2 hours ago</div></div>
+        <div class="row"><div><strong>Devon Mensah</strong> · combine measurables refreshed · vertical, sprint, lane agility</div><div class="when">Yesterday</div></div>
+        <div class="row"><div><strong>Kofi Adebayo</strong> · coach scouting note edited</div><div class="when">3 days ago</div></div>
+        <div class="row"><div><strong>Liam Chen</strong> · CSV upload · 8 games of box scores ingested</div><div class="when">1 week ago</div></div>
+        <div class="row"><div><strong>Andre Williams</strong> · profile created · bio + first measurables</div><div class="when">2 weeks ago</div></div>
+        <div class="row"><div><strong>Tyrese Anderson</strong> · transfer flagged · club change requested</div><div class="when">3 weeks ago</div></div>
+      </div>
+    </div>
+    <div class="note">
+      Updates are visible to JABA High Performance and national-team evaluators within 24 hours. Athletes and parents see a parent-facing version of their own profile only — not the cohort dashboard.
+    </div>
+  </section>
+</section>
+
+<!-- ============ ORG VIEW ============ -->
+<section id="view-org" class="view">
+  <div class="stat-row">
+    <div class="stat stat-accent">
+      <div class="stat-label">Active prospects</div>
+      <div class="stat-val" id="kpiTotal">15</div>
+      <div class="stat-sub">across U15 + U17 boys pipeline</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Elite tier</div>
+      <div class="stat-val" id="kpiElite">3</div>
+      <div class="stat-sub">model score ≥ 80</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">High potential</div>
+      <div class="stat-val" id="kpiHigh">5</div>
+      <div class="stat-sub">model score 65–79</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Tracking</div>
+      <div class="stat-val" id="kpiTrack">7</div>
+      <div class="stat-sub">monitor + targeted intervention</div>
+    </div>
+  </div>
+
+  <div class="filter-bar">
+    <span class="label">Age group:</span>
+    <button class="chip active" data-filter="age" data-val="all">All</button>
+    <button class="chip" data-filter="age" data-val="U15">U15</button>
+    <button class="chip" data-filter="age" data-val="U17">U17</button>
+    <span class="label" style="margin-left: 8px;">Position:</span>
+    <button class="chip active" data-filter="pos" data-val="all">All</button>
+    <button class="chip" data-filter="pos" data-val="G">Guards</button>
+    <button class="chip" data-filter="pos" data-val="W">Wings</button>
+    <button class="chip" data-filter="pos" data-val="F">Forwards</button>
+    <button class="chip" data-filter="pos" data-val="C">Centres</button>
+    <input type="text" id="searchBox" class="search-input" placeholder="Search by name…" />
+  </div>
+
+  <div class="table-wrap">
+    <table id="prospectTable">
+      <thead>
+        <tr>
+          <th data-sort="name">Player</th>
+          <th data-sort="age">Age</th>
+          <th data-sort="pos">Pos</th>
+          <th data-sort="ht">Height</th>
+          <th data-sort="ws">Wingspan</th>
+          <th data-sort="ppg">PPG</th>
+          <th data-sort="rpg">RPG</th>
+          <th data-sort="apg">APG</th>
+          <th data-sort="ai" class="sort-desc">Model</th>
+          <th data-sort="tier">Tier</th>
+        </tr>
+      </thead>
+      <tbody id="prospectBody"></tbody>
+    </table>
+  </div>
+
+  <div class="note">
+    <strong>Click any row</strong> to open the player development card. The model column is the JABA Projection Score — a 0–100 estimate of likelihood of reaching a high-performance pathway (NCAA / pro overseas / national team) by 19, blending measurables, game production, age curves, and coach assessments. Scores update automatically when coaches submit new data.
+    <br><br>
+    Tier thresholds: <span class="tier elite">Elite</span> ≥ 80 &nbsp; <span class="tier high">High</span> 65–79 &nbsp; <span class="tier track">Tracking</span> 50–64 &nbsp; <span class="tier dev">Developing</span> &lt; 50.
+  </div>
+</section>
+
+<footer>
+  Concept module for the Jamaica Basketball OS. Player records shown are <strong>fictional</strong> — generated for demo purposes only. The JABA Projection Score model in this mockup is illustrative; a production model would be trained on historical JABA / national-team / High Performance outcomes with appropriate consent, bias review, and athlete + parent disclosure on how scores are computed and used. All physiological data collection assumes informed consent under Jamaica's Data Protection Act and JABA's athlete-welfare policy framework.
+</footer>
+
+</div>
+
+<!-- ============ DRAWER ============ -->
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="closeDrawer()"></div>
+<aside class="drawer" id="playerDrawer">
+  <div class="drawer-head">
+    <button class="close" onclick="closeDrawer()">×</button>
+    <div class="player-name" id="dName">—</div>
+    <div class="player-meta" id="dMeta"></div>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+</aside>
+
+<script>
+// ---------- Mock prospect dataset ----------
+const PLAYERS = [
+  { id: 'p01', name: 'Jamal Okonkwo',     age: 17, pos: 'W', region: 'St. Andrew',           club: 'Kingston Monarchs', ht: 197, ws: 206, wt: 86, vert: 92, sprint: 3.21, ppg: 17.8, rpg: 6.4, apg: 3.7, fg: 48.2, tp: 36.4, ai: 84, comp: ['Two-way wing — Anunoby archetype', 78], iq: 4, motor: 4, lead: 3, coach: 5, note: 'Long, fluid wing with two-way potential. Decision-making under pressure is the next step.' },
+  { id: 'p02', name: 'Devon Mensah',      age: 16, pos: 'G', region: 'St. Andrew',           club: 'Spanish Town Warriors',    ht: 184, ws: 188, wt: 73, vert: 82, sprint: 3.14, ppg: 21.4, rpg: 3.1, apg: 6.8, fg: 44.1, tp: 38.7, ai: 81, comp: ['Pace-and-space lead PG', 71], iq: 5, motor: 5, lead: 5, coach: 5, note: 'Elite shot creator. Wiry frame is the limiter — needs 5 kg of strength to absorb contact at the next level.' },
+  { id: 'p03', name: 'Tyrese Anderson',   age: 17, pos: 'F', region: 'St. Andrew',           club: 'Spanish Town Warriors',    ht: 201, ws: 208, wt: 95, vert: 79, sprint: 3.32, ppg: 14.6, rpg: 9.8, apg: 1.8, fg: 52.6, tp: 28.0, ai: 76, comp: ['Modern stretch-4', 64], iq: 4, motor: 5, lead: 4, coach: 4, note: 'Mid-range and post game ahead of perimeter shot. Three-point projection is the swing factor.' },
+  { id: 'p04', name: 'Kofi Adebayo',      age: 15, pos: 'F', region: 'Kingston',        club: 'JA Elite',            ht: 198, ws: 211, wt: 82, vert: 84, sprint: 3.24, ppg: 15.2, rpg: 8.7, apg: 2.1, fg: 49.4, tp: 31.2, ai: 79, comp: ['Combo forward', 69], iq: 4, motor: 5, lead: 3, coach: 4, note: 'Frame still filling out — wingspan and standing reach project well above peers. Watch the late-summer growth window.' },
+  { id: 'p05', name: 'Liam Chen',         age: 16, pos: 'G', region: 'St. Catherine',           club: 'Portmore Gators',       ht: 186, ws: 190, wt: 76, vert: 76, sprint: 3.28, ppg: 13.9, rpg: 4.0, apg: 5.2, fg: 46.7, tp: 41.2, ai: 73, comp: ['Movement shooter', 67], iq: 5, motor: 4, lead: 4, coach: 4, note: 'High-IQ, low-mistake guard. Athletic burst is below percentile but feel and shooting touch compensate.' },
+  { id: 'p06', name: 'Andre Williams',    age: 17, pos: 'W', region: 'Kingston',        club: 'Kingston Triple Threat',ht: 196, ws: 203, wt: 88, vert: 88, sprint: 3.18, ppg: 16.1, rpg: 5.7, apg: 2.9, fg: 47.3, tp: 33.8, ai: 70, comp: ['3-and-D wing', 73], iq: 4, motor: 4, lead: 3, coach: 4, note: 'Defensive versatility is the calling card. Offensive role-player projection — needs to lock in catch-and-shoot.' },
+  { id: 'p07', name: 'Jaxson Patel',      age: 14, pos: 'G', region: 'St. James',         club: 'Mandeville Marlins',       ht: 178, ws: 183, wt: 65, vert: 71, sprint: 3.41, ppg: 19.6, rpg: 3.4, apg: 4.8, fg: 44.8, tp: 35.1, ai: 68, comp: ['Crafty combo guard', 58], iq: 4, motor: 4, lead: 3, coach: 4, note: 'Youngest in the cohort. Production at U15 is excellent but physical projection for the next bracket is the open question.' },
+  { id: 'p08', name: 'Noah Petrov',       age: 16, pos: 'F', region: 'St. Catherine',           club: 'Montego Bay Panthers',     ht: 203, ws: 207, wt: 92, vert: 74, sprint: 3.36, ppg: 12.4, rpg: 8.2, apg: 1.5, fg: 51.0, tp: 24.3, ai: 64, comp: ['Traditional 4', 55], iq: 3, motor: 4, lead: 3, coach: 4, note: 'Old-school inside scorer. Mobility and perimeter skill are the development priorities.' },
+  { id: 'p09', name: 'Christian Okafor',  age: 17, pos: 'C', region: 'Kingston',        club: 'Ocho Rios Express',   ht: 209, ws: 218, wt: 102, vert: 71, sprint: 3.44, ppg: 11.8, rpg: 11.3, apg: 0.9, fg: 56.2, tp: 0.0,  ai: 67, comp: ['Rim-running 5', 62], iq: 3, motor: 5, lead: 2, coach: 3, note: 'Rare wingspan and standing reach. Footwork and high-post passing are the development unlocks.' },
+  { id: 'p10', name: 'Malik Simmons',     age: 15, pos: 'G', region: 'Kingston',        club: 'Portmore Thunder',    ht: 180, ws: 186, wt: 68, vert: 79, sprint: 3.22, ppg: 18.3, rpg: 3.8, apg: 5.6, fg: 45.9, tp: 37.4, ai: 71, comp: ['Combo guard', 64], iq: 4, motor: 5, lead: 4, coach: 4, note: 'Heavy on-ball usage at U15. Off-ball role and decision-making to catch up to athletic profile.' },
+  { id: 'p11', name: 'Daniel Park',       age: 16, pos: 'G', region: 'St. Catherine',           club: 'May Pen Riders', ht: 188, ws: 191, wt: 78, vert: 78, sprint: 3.27, ppg: 11.2, rpg: 4.1, apg: 4.9, fg: 43.7, tp: 39.6, ai: 62, comp: ['Movement shooter', 58], iq: 4, motor: 3, lead: 3, coach: 4, note: 'Reliable secondary creator. Frame is good; explosiveness is the limiter.' },
+  { id: 'p12', name: 'Isaiah Thomas-Roy', age: 17, pos: 'W', region: 'Clarendon',         club: 'St. Ann Panthers',   ht: 198, ws: 205, wt: 91, vert: 86, sprint: 3.20, ppg: 13.7, rpg: 5.4, apg: 3.0, fg: 46.4, tp: 32.1, ai: 66, comp: ['Connector wing', 60], iq: 4, motor: 4, lead: 4, coach: 4, note: 'Glue player. Will not lead a team in scoring but raises every lineup he plays in.' },
+  { id: 'p13', name: 'Ezekiel Kone',      age: 15, pos: 'F', region: 'Manchester',   club: 'Manchester Vipers',  ht: 196, ws: 204, wt: 80, vert: 81, sprint: 3.29, ppg: 14.8, rpg: 7.2, apg: 1.7, fg: 48.9, tp: 30.4, ai: 65, comp: ['Combo forward', 57], iq: 3, motor: 5, lead: 3, coach: 4, note: 'Outside the Kingston core — needs more high-level reps. Combine numbers stand out for the age group.' },
+  { id: 'p14', name: 'Caleb Singh',       age: 16, pos: 'G', region: 'St. James',         club: 'Falmouth Chiefs',    ht: 183, ws: 187, wt: 72, vert: 75, sprint: 3.25, ppg: 12.6, rpg: 3.2, apg: 5.4, fg: 45.2, tp: 36.0, ai: 58, comp: ['Steady PG', 52], iq: 4, motor: 4, lead: 4, coach: 4, note: 'Solid floor general. Ceiling capped by athletic profile; floor as JUCO-level recruit.' },
+  { id: 'p15', name: 'Jordan Mukasa',     age: 17, pos: 'C', region: 'Manchester',   club: 'Clarendon Hawks',       ht: 206, ws: 213, wt: 99, vert: 73, sprint: 3.39, ppg: 10.4, rpg: 9.6, apg: 1.2, fg: 53.8, tp: 0.0,  ai: 60, comp: ['Defensive 5', 53], iq: 3, motor: 4, lead: 3, coach: 3, note: 'Defensive anchor profile. Free-throw shooting and screen-and-roll defense are the immediate development items.' },
+];
+
+// Coach view shows a subset
+const COACH_ROSTER = ['p01','p02','p03','p04','p05','p06'];
+
+// ---------- Helpers ----------
+function fmtHeight(cm) {
+  const totalIn = cm / 2.54;
+  const ft = Math.floor(totalIn / 12);
+  const inches = Math.round(totalIn - ft * 12);
+  return `${ft}'${inches}" (${cm} cm)`;
+}
+function tier(score) {
+  if (score >= 80) return ['elite', 'Elite'];
+  if (score >= 65) return ['high', 'High'];
+  if (score >= 50) return ['track', 'Tracking'];
+  return ['dev', 'Developing'];
+}
+function initials(name) {
+  return name.split(' ').map(p => p[0]).slice(0,2).join('');
+}
+function pathwayFor(p) {
+  if (p.ai >= 80) return { rec: 'NCAA D1 (Power conference) projection', action: 'High Performance + national-team priority. NCAA exposure events should be filtered for high-major programs.' };
+  if (p.ai >= 70) return { rec: 'NCAA D1 (Mid-major) / overseas prep', action: 'Prep-school placement + national-team evaluation. Highlight reel + measurables packet ready for distribution.' };
+  if (p.ai >= 60) return { rec: 'JUCO / NCAA D2 pathway', action: 'Continue club + national-league reps. College recruiting outreach starting U17 spring.' };
+  return { rec: 'Continued OBL development, monitor for late bloom', action: 'Skill development plan. Re-evaluate quarterly. Frame and athletic projection are the swing factors.' };
+}
+function priorities(p) {
+  const out = [];
+  if (p.tp < 33) out.push('Three-point shot — extend reliable range to NBA-corner distance');
+  if (p.coach && p.lead < 4) out.push('Leadership — lead a unit through a tough stretch (huddles, calling sets)');
+  if (p.iq < 4) out.push('Decision-making — film study on switch defenses and weakside reads');
+  if (p.motor < 4) out.push('Defensive engagement — close-out discipline, off-ball alertness');
+  if (p.wt < 80 && p.ht > 190) out.push('Strength — add 5–8 kg of functional weight over the next 12 months');
+  if (p.vert < 75) out.push('Athletic ceiling — vertical and first-step training program');
+  if (out.length === 0) out.push('Maintain trajectory — quarterly re-evaluation, no priority intervention');
+  return out.slice(0, 3);
+}
+
+// ---------- Role + tab switching ----------
+document.getElementById('roleSwitch').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-role]');
+  if (!btn) return;
+  document.querySelectorAll('#roleSwitch button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + btn.dataset.role).classList.add('active');
+});
+document.getElementById('coachTabs').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  document.querySelectorAll('#coachTabs button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#view-coach .panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+});
+
+// ---------- Coach roster render ----------
+function renderRoster() {
+  const grid = document.getElementById('rosterGrid');
+  grid.innerHTML = COACH_ROSTER.map(id => {
+    const p = PLAYERS.find(x => x.id === id);
+    const [tk, tl] = tier(p.ai);
+    return `
+      <div class="roster-card" onclick="openPlayer('${p.id}')">
+        <div class="avatar ${p.ai >= 80 ? 'r' : ''}">${initials(p.name)}</div>
+        <div class="info">
+          <div class="name">${p.name}</div>
+          <div class="meta">${p.pos} · U${p.age} · ${p.club}</div>
+          <div class="last">Last update · 2 days ago</div>
+        </div>
+        <span class="tier ${tk}" style="align-self: flex-start;">${tl}</span>
+      </div>`;
+  }).join('');
+}
+renderRoster();
+
+// ---------- Org table render + filter + sort ----------
+const STATE = { age: 'all', pos: 'all', search: '', sort: 'ai', dir: 'desc' };
+
+function filtered() {
+  return PLAYERS.filter(p => {
+    if (STATE.age !== 'all' && `U${p.age}` !== STATE.age && !(STATE.age === 'U15' && p.age <= 15) && !(STATE.age === 'U17' && p.age >= 16)) {
+      // simple bracket logic: U15 = age <=15, U17 = age >=16
+      return false;
+    }
+    if (STATE.pos !== 'all' && p.pos !== STATE.pos) return false;
+    if (STATE.search && !p.name.toLowerCase().includes(STATE.search.toLowerCase())) return false;
+    return true;
+  }).sort((a, b) => {
+    let av = a[STATE.sort], bv = b[STATE.sort];
+    if (STATE.sort === 'tier') { av = a.ai; bv = b.ai; }
+    if (typeof av === 'string') return STATE.dir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+    return STATE.dir === 'asc' ? av - bv : bv - av;
+  });
+}
+
+function renderTable() {
+  const rows = filtered();
+  document.getElementById('prospectBody').innerHTML = rows.map(p => {
+    const [tk, tl] = tier(p.ai);
+    return `
+      <tr onclick="openPlayer('${p.id}')">
+        <td>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div class="avatar" style="width:30px;height:30px;font-size:11px;">${initials(p.name)}</div>
+            <div>
+              <div style="font-weight:600;color:var(--gray-900);">${p.name}</div>
+              <div style="font-size:11px;color:var(--gray-500);">${p.club}</div>
+            </div>
+          </div>
+        </td>
+        <td>U${p.age}</td>
+        <td>${p.pos}</td>
+        <td class="num">${fmtHeight(p.ht)}</td>
+        <td class="num">${p.ws} cm</td>
+        <td class="num">${p.ppg.toFixed(1)}</td>
+        <td class="num">${p.rpg.toFixed(1)}</td>
+        <td class="num">${p.apg.toFixed(1)}</td>
+        <td class="num" style="color:${p.ai>=80?'var(--r-600)':p.ai>=65?'var(--c-700)':'var(--gray-700)'};">${p.ai}</td>
+        <td><span class="tier ${tk}">${tl}</span></td>
+      </tr>`;
+  }).join('');
+  // KPIs
+  document.getElementById('kpiTotal').textContent = rows.length;
+  document.getElementById('kpiElite').textContent = rows.filter(p => p.ai >= 80).length;
+  document.getElementById('kpiHigh').textContent = rows.filter(p => p.ai >= 65 && p.ai < 80).length;
+  document.getElementById('kpiTrack').textContent = rows.filter(p => p.ai < 65).length;
+}
+renderTable();
+
+document.querySelectorAll('.chip[data-filter]').forEach(c => {
+  c.addEventListener('click', () => {
+    const k = c.dataset.filter;
+    document.querySelectorAll(`.chip[data-filter="${k}"]`).forEach(x => x.classList.remove('active'));
+    c.classList.add('active');
+    STATE[k] = c.dataset.val;
+    renderTable();
+  });
+});
+document.getElementById('searchBox').addEventListener('input', e => {
+  STATE.search = e.target.value; renderTable();
+});
+document.querySelectorAll('#prospectTable th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const k = th.dataset.sort;
+    if (STATE.sort === k) STATE.dir = STATE.dir === 'asc' ? 'desc' : 'asc';
+    else { STATE.sort = k; STATE.dir = 'desc'; }
+    document.querySelectorAll('#prospectTable th').forEach(x => x.classList.remove('sort-asc', 'sort-desc'));
+    th.classList.add(STATE.dir === 'asc' ? 'sort-asc' : 'sort-desc');
+    renderTable();
+  });
+});
+
+// ---------- Player drawer ----------
+let radarChart;
+function openPlayer(id) {
+  const p = PLAYERS.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('dName').textContent = p.name;
+  const [tk, tl] = tier(p.ai);
+  document.getElementById('dMeta').innerHTML = `
+    <span><strong>${p.pos}</strong> · U${p.age}</span>
+    <span><strong>${fmtHeight(p.ht).split(' ')[0]}</strong> · ${p.wt} kg</span>
+    <span>${p.club}</span>
+    <span>${p.region}</span>
+  `;
+
+  const path = pathwayFor(p);
+  const prio = priorities(p);
+
+  document.getElementById('dBody').innerHTML = `
+    <div class="drawer-section">
+      <h4>Development projection</h4>
+      <div class="ai-card">
+        <div class="lbl">Model score · v0.3</div>
+        <div class="score-row">
+          <div class="score">${p.ai}</div>
+          <div class="score-out">/ 100</div>
+          <div class="conf">Confidence: ${p.ai >= 70 ? 'High' : p.ai >= 55 ? 'Medium' : 'Low'}</div>
+        </div>
+        <div style="font-size:12px;color:rgba(255,255,255,0.7);">Tier classification: <strong style="color:white;">${tl}</strong></div>
+        <div class="pathway">
+          <strong>Recommended pathway:</strong> ${path.rec}<br>
+          <span style="color:rgba(255,255,255,0.78);font-size:12px;">${path.action}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Anthropometrics &amp; combine</h4>
+      <div class="measurables-grid">
+        <div class="measure"><div class="k">Height</div><div class="v">${fmtHeight(p.ht).split(' ')[0]}</div><div class="pct">${p.ht} cm</div></div>
+        <div class="measure"><div class="k">Wingspan</div><div class="v">${p.ws} cm</div><div class="pct">+${p.ws - p.ht} cm vs height</div></div>
+        <div class="measure"><div class="k">Weight</div><div class="v">${p.wt} kg</div><div class="pct">${(p.wt / Math.pow(p.ht/100, 2)).toFixed(1)} BMI</div></div>
+        <div class="measure"><div class="k">Max vertical</div><div class="v">${p.vert} cm</div><div class="pct">${p.vert >= 85 ? 'Elite' : p.vert >= 75 ? 'Above avg' : 'Average'}</div></div>
+        <div class="measure"><div class="k">3/4 sprint</div><div class="v">${p.sprint.toFixed(2)} s</div><div class="pct">${p.sprint < 3.20 ? 'Elite burst' : p.sprint < 3.30 ? 'Above avg' : 'Avg'}</div></div>
+        <div class="measure"><div class="k">FG% / 3P%</div><div class="v">${p.fg.toFixed(1)} / ${p.tp.toFixed(1)}</div><div class="pct">season to date</div></div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Skill profile vs. age cohort</h4>
+      <div style="height:240px;"><canvas id="radarChart"></canvas></div>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Closest archetype comparable</h4>
+      <div class="comp-row">
+        <div class="arch">${p.comp[0]}</div>
+        <div class="bar"><div style="width:${p.comp[1]}%"></div></div>
+        <div class="sim">${p.comp[1]}% match</div>
+      </div>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Development priorities</h4>
+      <ol class="priorities">
+        ${prio.map(x => `<li>${x}</li>`).join('')}
+      </ol>
+    </div>
+
+    <div class="drawer-section">
+      <h4>Coach scouting note</h4>
+      <div class="scout-note"><strong>Coach D. Campbell</strong> · 2 days ago<br><br>${p.note}</div>
+    </div>
+  `;
+
+  // Radar chart
+  setTimeout(() => {
+    if (radarChart) radarChart.destroy();
+    const ctx = document.getElementById('radarChart');
+    if (!ctx) return;
+    radarChart = new Chart(ctx, {
+      type: 'radar',
+      data: {
+        labels: ['Scoring', 'Playmaking', 'Rebounding', 'Athleticism', 'Shooting', 'Coach grade (IQ+motor)'],
+        datasets: [
+          {
+            label: p.name,
+            data: [
+              Math.min(100, p.ppg * 4.5),
+              Math.min(100, p.apg * 12),
+              Math.min(100, p.rpg * 9),
+              Math.min(100, (p.vert - 60) * 2.5 + (3.5 - p.sprint) * 60),
+              Math.min(100, p.tp * 2 + p.fg * 0.8),
+              ((p.iq + p.motor) / 10) * 100
+            ],
+            backgroundColor: 'rgba(0,154,61,0.2)',
+            borderColor: '#009A3D',
+            borderWidth: 2,
+            pointRadius: 3,
+            pointBackgroundColor: '#009A3D',
+          },
+          {
+            label: 'Cohort avg',
+            data: [55, 50, 50, 55, 50, 60],
+            backgroundColor: 'rgba(28,28,30,0.06)',
+            borderColor: '#8E8E93',
+            borderWidth: 1.5,
+            borderDash: [4, 4],
+            pointRadius: 0,
+          }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          r: {
+            min: 0, max: 100,
+            grid: { color: '#E5E7EB' },
+            angleLines: { color: '#E5E7EB' },
+            ticks: { display: false },
+            pointLabels: { color: '#374151', font: { size: 11 } }
+          }
+        },
+        plugins: { legend: { display: true, position: 'bottom', labels: { font: { size: 11 }, color: '#6B7280' } } }
+      }
+    });
+  }, 50);
+
+  document.getElementById('drawerBackdrop').classList.add('open');
+  document.getElementById('playerDrawer').classList.add('open');
+}
+function closeDrawer() {
+  document.getElementById('drawerBackdrop').classList.remove('open');
+  document.getElementById('playerDrawer').classList.remove('open');
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+</script>
+
+</body>
+</html>
